@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "../globals.css";
 import { AppProvider } from "./_components/AppProvider";
@@ -27,12 +27,32 @@ const ogImage = {
     type: "image/webp",
 };
 
+export const viewport: Viewport = {
+    themeColor: [
+        { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+        { media: "(prefers-color-scheme: dark)", color: "#141919" },
+    ],
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+};
+
 export const metadata: Metadata = {
     metadataBase: new URL(
         process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
     ),
+    applicationName: "Ceratora",
     title,
     description,
+    manifest: "/manifest.webmanifest",
+    appleWebApp: {
+        capable: true,
+        statusBarStyle: "default",
+        title: "Ceratora",
+    },
+    formatDetection: {
+        telephone: false,
+    },
     openGraph: {
         type: "website",
         siteName: "Ceratora",
@@ -49,6 +69,7 @@ export const metadata: Metadata = {
     icons: {
         icon: [
             { url: "/favicon.ico?v=2" },
+            { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
             { url: "/icon.png?v=2", sizes: "512x512", type: "image/png" },
         ],
         apple: [

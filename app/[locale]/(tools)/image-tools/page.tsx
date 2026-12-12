@@ -544,10 +544,10 @@ export default function ImageToolsPage() {
 
     // Corner-radius preview: one chosen source image, shown large.
     const [previewFileId, setPreviewFileId] = useState<string | null>(null);
-    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-    const [previewNatural, setPreviewNatural] = useState<{
-        width: number;
-        height: number;
+    const [loadedPreview, setLoadedPreview] = useState<{
+        source: Blob;
+        url: string;
+        natural: { width: number; height: number };
     } | null>(null);
     const [setPreviewFrame, previewFrameWidth] =
         useElementWidth<HTMLDivElement>();
@@ -575,9 +575,7 @@ export default function ImageToolsPage() {
 
     const [selectedProcessedImage, setSelectedProcessedImage] =
         useState<ProcessedImage | null>(null);
-    const [processedPreviewUrl, setProcessedPreviewUrl] = useState<
-        string | null
-    >(null);
+    const processedImgRef = useRef<HTMLImageElement | null>(null);
     const [isBgConsentOpen, setIsBgConsentOpen] = useState(false);
 
     useEffect(() => {
@@ -811,19 +809,25 @@ export default function ImageToolsPage() {
         return () => window.removeEventListener("keydown", onKey);
     }, [canUseShortcuts]);
 
+    const activePreview =
+        previewSource && loadedPreview?.source === previewSource
+            ? loadedPreview
+            : null;
+    const previewUrl = activePreview?.url ?? null;
+    const previewNatural = activePreview?.natural ?? null;
+
     useEffect(() => {
-        if (!previewSource) {
-            setPreviewUrl(null);
-            return;
-        }
-        setPreviewNatural(null);
+        if (!previewSource) return;
         const url = URL.createObjectURL(previewSource);
-        setPreviewUrl(url);
         const probe = new Image();
         probe.onload = () =>
-            setPreviewNatural({
-                width: probe.naturalWidth,
-                height: probe.naturalHeight,
+            setLoadedPreview({
+                source: previewSource,
+                url,
+                natural: {
+                    width: probe.naturalWidth,
+                    height: probe.naturalHeight,
+                },
             });
         probe.src = url;
         return () => {
@@ -833,13 +837,14 @@ export default function ImageToolsPage() {
     }, [previewSource]);
 
     useEffect(() => {
-        if (!selectedProcessedImage) {
-            setProcessedPreviewUrl(null);
-            return;
-        }
+        if (!selectedProcessedImage) return;
         const url = URL.createObjectURL(selectedProcessedImage.blob);
-        setProcessedPreviewUrl(url);
-        return () => URL.revokeObjectURL(url);
+        const el = processedImgRef.current;
+        if (el) el.src = url;
+        return () => {
+            URL.revokeObjectURL(url);
+            if (el) el.removeAttribute("src");
+        };
     }, [selectedProcessedImage]);
 
     const activeCrop =
@@ -1152,6 +1157,43 @@ export default function ImageToolsPage() {
         window.addEventListener("paste", handlePaste);
         return () => window.removeEventListener("paste", handlePaste);
     }, [addFiles]);
+
+    const addFilesRef = useRef(addFiles);
+    useEffect(() => {
+        addFilesRef.current = addFiles;
+    }, [addFiles]);
+
+    useEffect(() => {
+        interface LaunchFileHandle {
+            kind: "file" | "directory";
+            getFile: () => Promise<File>;
+        }
+        interface LaunchParamsLike {
+            files?: LaunchFileHandle[];
+        }
+        interface WindowWithLaunchQueue extends Window {
+            launchQueue?: {
+                setConsumer: (
+                    consumer: (params: LaunchParamsLike) => void,
+                ) => void;
+            };
+        }
+
+        const lq = (window as WindowWithLaunchQueue).launchQueue;
+        if (!lq) return;
+
+        lq.setConsumer(async (launchParams) => {
+            if (!launchParams.files?.length) return;
+            const loaded = await Promise.all(
+                launchParams.files
+                    .filter((handle) => handle.kind === "file")
+                    .map((handle) => handle.getFile()),
+            );
+            if (loaded.length > 0) {
+                addFilesRef.current(loaded);
+            }
+        });
+    }, []);
 
     const toggleFileSelection = (id: string) => {
         setFiles((prev) =>
@@ -1769,7 +1811,7 @@ export default function ImageToolsPage() {
                             </div>
                         ) : (
                             <div className="flex min-h-80 items-center-safe justify-center px-6 pt-6 pb-20 xl:min-h-full">
-                                {(previewUrl || isRemovingBg) &&
+                                {(previewSource || isRemovingBg) &&
                                 previewEntry ? (
                                     <div className="flex w-full flex-col items-center-safe gap-4">
                                         {isRemovingBg ? (
@@ -2729,7 +2771,7 @@ export default function ImageToolsPage() {
                     </div>
                 </div>
             )}
-            {selectedProcessedImage && processedPreviewUrl && (
+            {selectedProcessedImage && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm sm:p-6"
                     role="dialog"
@@ -2760,7 +2802,7 @@ export default function ImageToolsPage() {
                         >
                             {/*eslint-disable-next-line*/}
                             <img
-                                src={processedPreviewUrl}
+                                ref={processedImgRef}
                                 alt={selectedProcessedImage.fileName}
                                 draggable={false}
                                 className="block max-w-none"

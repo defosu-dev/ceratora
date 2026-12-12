@@ -12,6 +12,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Locale, LOCALES } from "@/lib/i18n";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { PwaProvider } from "./PwaProvider";
 
 type Theme = "light" | "dark";
 
@@ -62,6 +63,12 @@ function getThemeServerSnapshot(): Theme {
 
 function applyTheme(theme: Theme) {
     document.documentElement.classList.toggle("dark", theme === "dark");
+    const color = theme === "dark" ? "#141919" : "#ffffff";
+    document
+        .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+        .forEach((meta) => {
+            meta.content = color;
+        });
 }
 
 function storeTheme(theme: Theme) {
@@ -140,7 +147,7 @@ export const AppProvider = ({
                 pauseOnHover
                 theme={theme}
             />
-            {children}
+            <PwaProvider>{children}</PwaProvider>
         </AppContext.Provider>
     );
 };

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
     Code2,
+    Download,
     Globe,
     Home,
     Image as ImageIcon,
@@ -13,7 +14,9 @@ import {
     Moon,
     PanelLeftClose,
     PanelLeftOpen,
+    RefreshCw,
     Sun,
+    WifiOff,
     X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,6 +27,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAppProvider } from "./AppProvider";
+import { usePwa } from "./PwaProvider";
 import { Locale, LOCALES, useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -67,6 +71,13 @@ function setSidebarCollapsed(value: boolean) {
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
     const { locale, theme, toggleTheme, setLocale } = useAppProvider();
+    const {
+        isOnline,
+        canInstall,
+        updateAvailable,
+        promptInstall,
+        applyUpdate,
+    } = usePwa();
     const t = useTranslation(locale);
     const pathname = usePathname();
     const [menuOpen, setMenuOpen] = useState(false);
@@ -224,6 +235,70 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                         : "items-stretch p-3",
                 )}
             >
+                {mounted && (!isOnline || canInstall || updateAvailable) && (
+                    <div
+                        className={cn(
+                            "flex flex-col gap-1.5",
+                            isCollapsed && "items-center",
+                        )}
+                    >
+                        {!isOnline && (
+                            <div
+                                title={t.pwa.offline}
+                                className={cn(
+                                    "flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 text-xs font-medium text-amber-600 dark:text-amber-400",
+                                    isCollapsed
+                                        ? "justify-center p-2"
+                                        : "px-2.5 py-1.5",
+                                )}
+                            >
+                                <WifiOff className="h-3.5 w-3.5 shrink-0" />
+                                {!isCollapsed && <span>{t.pwa.offline}</span>}
+                            </div>
+                        )}
+                        {updateAvailable && (
+                            <Button
+                                variant="secondary"
+                                size={isCollapsed ? "icon-sm" : "sm"}
+                                onClick={applyUpdate}
+                                title={t.pwa.updateAvailable}
+                                aria-label={t.pwa.updateAction}
+                                className={cn(
+                                    "gap-2",
+                                    !isCollapsed && "w-full justify-start",
+                                )}
+                            >
+                                <RefreshCw className="h-4 w-4 shrink-0" />
+                                {!isCollapsed && (
+                                    <span className="truncate">
+                                        {t.pwa.updateAction}
+                                    </span>
+                                )}
+                            </Button>
+                        )}
+                        {canInstall && (
+                            <Button
+                                variant="outline"
+                                size={isCollapsed ? "icon-sm" : "sm"}
+                                onClick={() => void promptInstall()}
+                                title={t.pwa.install}
+                                aria-label={t.pwa.install}
+                                className={cn(
+                                    "gap-2",
+                                    !isCollapsed && "w-full justify-start",
+                                )}
+                            >
+                                <Download className="h-4 w-4 shrink-0" />
+                                {!isCollapsed && (
+                                    <span className="truncate">
+                                        {t.pwa.install}
+                                    </span>
+                                )}
+                            </Button>
+                        )}
+                    </div>
+                )}
+
                 <div
                     className={cn(
                         "flex items-center gap-2",
@@ -349,6 +424,39 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                         <span className="truncate">{activeLabel || "Ceratora"}</span>
                     </span>
                     <div className="ml-auto flex items-center gap-1 lg:hidden">
+                        {mounted && !isOnline && (
+                            <span
+                                title={t.pwa.offline}
+                                className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-amber-600 dark:text-amber-400"
+                            >
+                                <WifiOff className="h-3 w-3" />
+                                <span className="hidden sm:inline">
+                                    {t.pwa.offline}
+                                </span>
+                            </span>
+                        )}
+                        {mounted && updateAvailable && (
+                            <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={applyUpdate}
+                                aria-label={t.pwa.updateAction}
+                                title={t.pwa.updateAvailable}
+                            >
+                                <RefreshCw className="h-4 w-4" />
+                            </Button>
+                        )}
+                        {mounted && canInstall && (
+                            <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={() => void promptInstall()}
+                                aria-label={t.pwa.install}
+                                title={t.pwa.install}
+                            >
+                                <Download className="h-4 w-4" />
+                            </Button>
+                        )}
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button

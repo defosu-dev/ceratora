@@ -13,6 +13,13 @@ export interface Translations {
     footer: {
         developedBy: string;
     };
+    pwa: {
+        install: string;
+        installIosHint: string;
+        offline: string;
+        updateAvailable: string;
+        updateAction: string;
+    };
     home: {
         title: string;
         subtitle: string;
@@ -175,6 +182,14 @@ export const translations: Record<Locale, Translations> = {
         },
         footer: {
             developedBy: "Розроблено",
+        },
+        pwa: {
+            install: "Встановити застосунок",
+            installIosHint:
+                "Натисніть «Поділитися» у Safari, а потім «На початковий екран»",
+            offline: "Офлайн",
+            updateAvailable: "Доступне оновлення застосунку",
+            updateAction: "Оновити",
         },
         home: {
             title: "Інструменти",
@@ -346,6 +361,14 @@ export const translations: Record<Locale, Translations> = {
         footer: {
             developedBy: "Developed by",
         },
+        pwa: {
+            install: "Install app",
+            installIosHint:
+                "Tap Share in Safari, then choose \"Add to Home Screen\"",
+            offline: "Offline",
+            updateAvailable: "App update available",
+            updateAction: "Update",
+        },
         home: {
             title: "Tools",
             subtitle: "Pick a tool to get started",
@@ -513,6 +536,14 @@ export const translations: Record<Locale, Translations> = {
         },
         footer: {
             developedBy: "Разработано",
+        },
+        pwa: {
+            install: "Установить приложение",
+            installIosHint:
+                "Нажмите «Поделиться» в Safari и выберите «На экран Домой»",
+            offline: "Офлайн",
+            updateAvailable: "Доступно обновление приложения",
+            updateAction: "Обновить",
         },
         home: {
             title: "Инструменты",
