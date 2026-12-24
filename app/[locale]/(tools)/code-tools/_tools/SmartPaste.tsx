@@ -3,15 +3,17 @@
 import { useAppProvider } from "@/app/[locale]/_components/AppProvider";
 import { useText } from "@/app/[locale]/_components/useText";
 import { Brackets, HudButton, Label } from "@/components/hud";
-import { detectTool, getFileTool } from "@/lib/code/detect";
-import { openText, useSmartSettings } from "@/lib/code/store";
+import { detectTool } from "@/lib/code/detect";
+import { openAnyText, openInTool, pendingStore, setFaviconFile, setWaiting } from "@/lib/code/pending";
+import { useSmartSettings } from "@/lib/code/store";
 import { CODE_TOOLS, getTool, type ToolId } from "@/lib/code/tools";
 import { format, LOCALES, plural } from "@/lib/i18n";
 import { codeMessages, smartMessages } from "@/lib/i18n/code";
+import { useStore } from "@/lib/store";
 import { ArrowRight, Clipboard, ClipboardPaste, FolderOpen } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { toast } from "react-toastify";
 import { useInputHandler } from "../_components/CodeShell";
 import { CodeEditor } from "../_components/CodeEditor";
@@ -19,7 +21,6 @@ import { RecentTray } from "../_components/RecentTray";
 import { Sheet } from "../_components/Sheet";
 import { Switch } from "../_components/Switch";
 import { SummaryCard } from "../_components/ToolFrame";
-import { setPendingFavicon } from "./faviconFile";
 
 const EXAMPLES: { tool: ToolId; short: string; text: string }[] = [
     {
@@ -55,30 +56,26 @@ export function SmartPaste() {
     const router = useRouter();
     const [settings, setSettings] = useSmartSettings();
     /** A text that waits for a choice. */
-    const [waiting, setWaiting] = useState<{ text: string; fileName?: string; tool: ToolId | null } | null>(null);
+    const waiting = useStore(pendingStore, (state) => state.text);
     const fileInput = useRef<HTMLInputElement>(null);
     const language = LOCALES.indexOf(locale);
     const getName = (id: ToolId) => getTool(id)!.name[language];
 
     const open = (tool: ToolId, text: string, fileName?: string) => {
-        openText(tool, { [tool === "diff" ? "before" : tool === "regex" ? "text" : "input"]: text }, fileName);
+        openInTool(tool, text, fileName);
+        setWaiting(null);
         router.push(`/${locale}/code-tools/${tool}`);
     };
 
     const receive = (text: string, fileName?: string) => {
         if (text.trim() === "") return;
-        const tool = (fileName && getFileTool(fileName)) || detectTool(text);
-        if (tool === "regex") {
-            // A pattern goes to its own field.
-            openText("regex", { pattern: text.trim() });
-            router.push(`/${locale}/code-tools/regex`);
-        } else if (tool && settings.autoOpen) open(tool, text, fileName);
-        else setWaiting({ text, fileName, tool });
+        const path = openAnyText(text, fileName, !settings.autoOpen);
+        if (path !== "/code-tools") router.push(`/${locale}${path}`);
     };
 
     const receiveFile = (file: File) => {
         if (file.type.startsWith("image/") && !file.type.includes("svg")) {
-            setPendingFavicon(file);
+            setFaviconFile(file);
             router.push(`/${locale}/code-tools/favicon`);
             return;
         }

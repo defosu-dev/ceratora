@@ -1,6 +1,6 @@
 "use client";
 
-import { HudButton, IconButton, Kbd, Segmented, Tag } from "@/components/hud";
+import { Brackets, HudButton, IconButton, Kbd, Segmented, Tag } from "@/components/hud";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -9,10 +9,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { formatBytes } from "@/lib/files";
 import { format, LOCALE_NAMES, LOCALES, plural } from "@/lib/i18n";
+import { homeMessages } from "@/lib/i18n/home";
 import { shellMessages } from "@/lib/i18n/shell";
 import { useBatchStatus } from "@/lib/image/store";
 import { cn } from "@/lib/utils";
 import {
+    ArrowRight,
     Code2,
     Download,
     Globe,
@@ -109,9 +111,16 @@ function PwaActions({ stacked }: { stacked?: boolean }) {
     );
 }
 
-function ShortcutList() {
+function ShortcutList({ code }: { code: boolean }) {
     const t = useText(shellMessages);
-    const rows: [string, string[]][] = [
+    const codeRows: [string, string[]][] = [
+        [t.scPaste, ["Ctrl V"]],
+        [t.scTools, ["Ctrl K"]],
+        [t.scFormat, ["Ctrl ⇧ F"]],
+        [t.scDiff, ["Alt ↓", "Alt ↑"]],
+        [t.scHead, ["Ctrl ⇧ C"]],
+    ];
+    const imageRows: [string, string[]][] = [
         [t.scPreview, ["V"]],
         [t.scCrop, ["C"]],
         [t.scCompare, ["X"]],
@@ -120,11 +129,10 @@ function ShortcutList() {
         [t.scUndo, ["Ctrl Z", "Ctrl ⇧ Z"]],
         [t.scRename, ["F2"]],
         [t.scPaste, ["Ctrl V"]],
-        [t.scTools, ["Ctrl K"]],
     ];
     return (
         <dl className="space-y-1.5">
-            {rows.map(([label, keys]) => (
+            {(code ? codeRows : imageRows).map(([label, keys]) => (
                 <div key={label} className="flex items-center justify-between gap-4">
                     <dt className="text-xs text-tx-2">{label}</dt>
                     <dd className="flex gap-1">
@@ -227,11 +235,44 @@ function MobileMenu({ onClose }: { onClose: () => void }) {
     );
 }
 
-export default function AppShell({ children }: { children: ReactNode }) {
-    const { locale, theme, toggleTheme, setLocale } = useAppProvider();
+function LanguageMenu() {
+    const { locale, setLocale } = useAppProvider();
     const t = useText(shellMessages);
-    const pathname = usePathname();
+    return (
+        <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+                <button
+                    type="button"
+                    aria-label={t.language}
+                    className="label flex h-8 items-center gap-1.5 border border-line-2 px-2 transition-colors hover:border-line-3"
+                >
+                    <Globe className="size-4 text-tx-2" />
+                    {locale}
+                </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                {LOCALES.map((value) => (
+                    <DropdownMenuItem key={value} onClick={() => setLocale(value)} className={cn(value === locale && "text-acc-tx")}>
+                        {LOCALE_NAMES[value]}
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+function ThemeButton() {
+    const { theme, toggleTheme } = useAppProvider();
+    const t = useText(shellMessages);
     const mounted = useMounted();
+    return <IconButton icon={mounted && theme === "light" ? Moon : Sun} label={t.toggleTheme} onClick={toggleTheme} />;
+}
+
+export default function AppShell({ children }: { children: ReactNode }) {
+    const { locale } = useAppProvider();
+    const t = useText(shellMessages);
+    const home = useText(homeMessages);
+    const pathname = usePathname();
     const [menuOpen, setMenuOpen] = useState(false);
 
     const tabs = [
@@ -241,6 +282,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
     const isImages = pathname.startsWith(tabs[0].href);
     const isCode = pathname.startsWith(tabs[1].href);
     const isTool = isImages || isCode;
+    const siteLinks = [
+        [home.imageTools, tabs[0].href],
+        [home.codeTools, tabs[1].href],
+        [home.how, `/${locale}#how`],
+        [home.faq, `/${locale}#faq`],
+    ];
 
     return (
         <div className="flex h-dvh w-full flex-col overflow-hidden bg-bg">
@@ -250,11 +297,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
             >
                 {t.skip}
             </a>
-            <header className="relative z-50 flex h-14 shrink-0 items-center border-b border-line bg-bg pl-3 lg:pl-5">
+            <header className={cn(
+                    "relative z-50 flex h-14 shrink-0 items-center border-b border-line bg-bg pl-3 lg:pl-5",
+                    // Lined up with the content of the home page.
+                    !isTool && "lg:px-[max(1.25rem,calc((100%-75rem)/2))]",
+                )}>
                 <Link
                     href={`/${locale}`}
                     aria-label={`Ceratora, ${t.home}`}
-                    className="flex items-center gap-2.5 pr-3 lg:w-41.5 lg:border-r lg:border-line-2 lg:pr-0"
+                    className={cn("flex items-center gap-2.5 pr-3 lg:w-41.5 lg:pr-0", isTool && "lg:border-r lg:border-line-2")}
                 >
                     <Image
                         src="/logo.svg"
@@ -269,7 +320,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
                         Ceratora
                     </span>
                 </Link>
-                <nav className="flex h-full lg:ml-3.5">
+                {!isTool && (
+                    <nav className="ml-14 hidden gap-8 text-[0.8125rem] font-medium text-tx-2 lg:flex">
+                        {siteLinks.map(([name, href]) => (
+                            <Link key={href} href={href} className="py-2 hover:text-tx">
+                                {name}
+                            </Link>
+                        ))}
+                    </nav>
+                )}
+                <nav className={cn("flex h-full lg:ml-3.5", !isTool && "lg:hidden")}>
                     {tabs.map((tab) => {
                         const active = pathname.startsWith(tab.href);
                         return (
@@ -301,55 +361,37 @@ export default function AppShell({ children }: { children: ReactNode }) {
                         );
                     })}
                 </nav>
-                <div className="ml-3.5 hidden lg:block">
-                    {isCode || !isTool ? (
-                        <ToolSearch shortcut withImages={!isTool} className="w-67" />
-                    ) : (
-                        <BatchChip />
-                    )}
-                </div>
-                <div className="ml-auto hidden items-center gap-2 pr-5 lg:flex">
+                {isTool && (
+                    <div className="ml-3.5 hidden lg:block">
+                        {isCode ? <ToolSearch shortcut className="w-67" /> : <BatchChip />}
+                    </div>
+                )}
+                <div className={cn("ml-auto hidden items-center gap-2 lg:flex", isTool && "pr-5")}>
                     <PwaActions />
-                    <DropdownMenu modal={false}>
-                        <DropdownMenuTrigger asChild>
-                            <button
-                                type="button"
-                                aria-label={t.language}
-                                className="label flex h-8 items-center gap-1.5 border border-line-2 px-2 transition-colors hover:border-line-3"
-                            >
-                                <Globe className="size-4 text-tx-2" />
-                                {locale}
-                            </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            {LOCALES.map((value) => (
-                                <DropdownMenuItem
-                                    key={value}
-                                    onClick={() => setLocale(value)}
-                                    className={cn(value === locale && "text-acc-tx")}
-                                >
-                                    {LOCALE_NAMES[value]}
-                                </DropdownMenuItem>
-                            ))}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                    <IconButton
-                        icon={mounted && theme === "light" ? Moon : Sun}
-                        label={t.toggleTheme}
-                        onClick={toggleTheme}
-                    />
-                    <DropdownMenu modal={false}>
-                        <DropdownMenuTrigger asChild>
-                            <IconButton icon={Info} label={t.info} />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-80 space-y-3 p-4">
-                            <p className="label text-tx-3">{t.shortcuts}</p>
-                            <ShortcutList />
-                            <div className="border-t border-line pt-3">
-                                <Credit />
-                            </div>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                    <LanguageMenu />
+                    <ThemeButton />
+                    {isTool ? (
+                        <DropdownMenu modal={false}>
+                            <DropdownMenuTrigger asChild>
+                                <IconButton icon={Info} label={t.info} />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-80 space-y-3 p-4">
+                                <p className="label text-tx-3">{t.shortcuts}</p>
+                                <ShortcutList code={isCode} />
+                                <div className="border-t border-line pt-3">
+                                    <Credit />
+                                </div>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    ) : (
+                        <HudButton asChild kind="primary" size="sm">
+                            <Link href={tabs[0].href}>
+                                <ArrowRight className="size-3.5" />
+                                {home.openApp}
+                                <Brackets />
+                            </Link>
+                        </HudButton>
+                    )}
                 </div>
                 <div className="ml-auto pr-3 lg:hidden">
                     <IconButton

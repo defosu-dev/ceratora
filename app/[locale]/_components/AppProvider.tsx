@@ -3,8 +3,7 @@
 import React, {
     createContext,
     useContext,
-    useEffect,
-    useRef,
+    useLayoutEffect,
     useSyncExternalStore,
     ReactNode,
 } from "react";
@@ -114,16 +113,9 @@ export const AppProvider = ({
         getThemeServerSnapshot,
     );
 
-    // The inline script in the layout already applied the theme class before
-    // hydration, so keep the DOM in sync only for subsequent changes.
-    const isFirstThemeRun = useRef(true);
-    useEffect(() => {
-        if (isFirstThemeRun.current) {
-            isFirstThemeRun.current = false;
-            return;
-        }
-        applyTheme(theme);
-    }, [theme]);
+    // The script in the layout sets the theme before the first paint, but it
+    // doesn't run when the page is rendered in the browser, such as the 404.
+    useLayoutEffect(() => applyTheme(getThemeSnapshot()), [theme]);
 
     const setLocale = (newLocale: Locale) => {
         const rest = pathname.replace(/^\/[a-z]{2}/, "") || "/";
@@ -150,7 +142,7 @@ export const AppProvider = ({
                 pauseOnHover
                 theme={theme}
             />
-            <PwaProvider>{children}</PwaProvider>
+            <PwaProvider locale={locale}>{children}</PwaProvider>
         </AppContext.Provider>
     );
 };

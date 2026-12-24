@@ -11,6 +11,7 @@ import React, {
     type ReactNode,
 } from "react";
 import { toast } from "react-toastify";
+import type { Locale } from "@/lib/i18n";
 import { shellMessages } from "@/lib/i18n/shell";
 import { useText } from "./useText";
 
@@ -91,7 +92,9 @@ function getIosServerSnapshot() {
     return false;
 }
 
-export function PwaProvider({ children }: { children: ReactNode }) {
+const WARM_DELAY_MS = 5000;
+
+export function PwaProvider({ children, locale }: { children: ReactNode; locale: Locale }) {
     const t = useText(shellMessages);
 
     const isOnline = useSyncExternalStore(
@@ -225,6 +228,17 @@ export function PwaProvider({ children }: { children: ReactNode }) {
             );
         };
     }, []);
+
+    // Once the page has settled, save the whole app for offline use.
+    useEffect(() => {
+        if (!("serviceWorker" in navigator)) return;
+        const { connection } = navigator as { connection?: { saveData?: boolean } };
+        if (connection?.saveData) return;
+        const timer = setTimeout(() => {
+            void navigator.serviceWorker.ready.then(({ active }) => active?.postMessage({ type: "WARM", locale }));
+        }, WARM_DELAY_MS);
+        return () => clearTimeout(timer);
+    }, [locale]);
 
     const promptInstall = useCallback(async () => {
         if (deferredPrompt) {

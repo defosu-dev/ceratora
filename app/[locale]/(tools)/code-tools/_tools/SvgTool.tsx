@@ -6,6 +6,7 @@ import { useCopy } from "@/app/[locale]/_components/useCopy";
 import { useText } from "@/app/[locale]/_components/useText";
 import { BlockSlider, Choice, Field, HudButton, IconButton, Label, Note, Segmented } from "@/components/hud";
 import { parseColor, toHex } from "@/lib/code/color";
+import { setFaviconFile } from "@/lib/code/pending";
 import { drawArtwork, drawIco } from "@/lib/code/raster";
 import { openText, setText, useFileName, useToolSettings, useToolText } from "@/lib/code/store";
 import {
@@ -35,7 +36,6 @@ import { InputActions, Placeholder, ProblemCards } from "../_components/parts";
 import { Sheet, SheetButton, SplitPanes } from "../_components/Sheet";
 import { Switch } from "../_components/Switch";
 import { type FrameSection, ToolFrame } from "../_components/ToolFrame";
-import { setPendingFavicon } from "./faviconFile";
 
 type ImageFormat = "png" | "webp" | "jpg" | "ico";
 
@@ -358,7 +358,7 @@ export function SvgTool() {
                         href={`/${locale}/code-tools/favicon`}
                         onClick={() => {
                             if (!text) return;
-                            setPendingFavicon(null);
+                            setFaviconFile(null);
                             openText("favicon", { input: text }, fileName);
                         }}
                         className="flex items-center gap-3 rounded-sm border border-line-2 bg-card px-3 py-2.5 hover:border-line-3"

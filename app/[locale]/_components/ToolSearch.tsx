@@ -25,11 +25,13 @@ export function ToolSearch({
     shortcut,
     withImages,
     onPick,
+    placeholder,
     className,
 }: {
     shortcut?: boolean;
     withImages?: boolean;
     onPick?: () => void;
+    placeholder?: string;
     className?: string;
 }) {
     const { locale } = useAppProvider();
@@ -118,7 +120,7 @@ export function ToolSearch({
                         open && hits[current] ? `${id}-${current}` : undefined
                     }
                     aria-label={t.findTool}
-                    placeholder={t.findTool}
+                    placeholder={placeholder ?? t.findTool}
                     autoComplete="off"
                     spellCheck={false}
                     value={query}

@@ -3,29 +3,33 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Ceratora — Offline</title>
+    <title>Ceratora: offline</title>
     <style>
         :root {
-            --bg: #ffffff;
-            --fg: #141919;
-            --card: #ffffff;
-            --muted: #6b7280;
-            --border: #e5e7eb;
-            --btn-bg: #141919;
-            --btn-fg: #ffffff;
-            --btn-sec-bg: #f3f4f6;
-            --btn-sec-fg: #141919;
+            color-scheme: light;
+            --bg: #f8f9fb;
+            --panel: #ffffff;
+            --grid: #dfe2e7;
+            --line: #dcdfe4;
+            --dash: #b3b8c0;
+            --tx: #111318;
+            --tx-2: #454b55;
+            --act: #1c1917;
+            --on-act: #ffffff;
+            --label: #c2410c;
         }
         html.dark {
-            --bg: #171717;
-            --fg: #fafafa;
-            --card: #212121;
-            --muted: #a1a1aa;
-            --border: rgba(255, 255, 255, 0.1);
-            --btn-bg: #fafafa;
-            --btn-fg: #141919;
-            --btn-sec-bg: #2a2a2a;
-            --btn-sec-fg: #fafafa;
+            color-scheme: dark;
+            --bg: #0b0c0e;
+            --panel: #131416;
+            --grid: #1b1d20;
+            --line: #2d3034;
+            --dash: #43474d;
+            --tx: #ecedee;
+            --tx-2: #a3a7ad;
+            --act: #ff5b1f;
+            --on-act: #140804;
+            --label: #ff7a3d;
         }
         * {
             box-sizing: border-box;
@@ -37,64 +41,74 @@
             align-items: center;
             justify-content: center;
             padding: 24px;
-            background: var(--bg);
-            color: var(--fg);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg) radial-gradient(var(--grid) 1px, transparent 1px) 0 0 / 16px 16px;
+            color: var(--tx);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         }
         .card {
             width: 100%;
-            max-width: 420px;
-            border: 1px solid var(--border);
-            background: var(--card);
-            border-radius: 16px;
-            padding: 28px;
+            max-width: 460px;
+            border: 1px dashed var(--dash);
+            background: var(--panel);
+            padding: 36px 28px;
             text-align: center;
         }
         .logo {
-            width: 56px;
-            height: 56px;
-            border-radius: 14px;
-            margin: 0 auto 18px;
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 20px;
             display: block;
+        }
+        .label,
+        .btn {
+            font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+        .label {
+            margin: 0 0 6px;
+            color: var(--label);
         }
         h1 {
             margin: 0 0 8px;
-            font-size: 20px;
-            font-weight: 700;
+            font-size: 24px;
+            line-height: 1.2;
             letter-spacing: -0.02em;
         }
-        p {
-            margin: 0 0 22px;
+        .desc {
+            margin: 0 0 24px;
             font-size: 14px;
             line-height: 1.5;
-            color: var(--muted);
+            color: var(--tx-2);
         }
         .actions {
             display: flex;
-            flex-direction: column;
+            flex-wrap: wrap;
             gap: 10px;
         }
         .btn {
+            flex: 1 1 180px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            height: 40px;
-            padding: 0 16px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 500;
+            min-height: 40px;
+            padding: 8px 14px;
             text-decoration: none;
             cursor: pointer;
-            border: 1px solid transparent;
+            border: 1px solid var(--line);
+            background: none;
+            color: var(--tx);
         }
         .btn-primary {
-            background: var(--btn-bg);
-            color: var(--btn-fg);
+            border-color: var(--act);
+            background: var(--act);
+            color: var(--on-act);
         }
-        .btn-secondary {
-            background: var(--btn-sec-bg);
-            color: var(--btn-sec-fg);
-            border-color: var(--border);
+        .btn:focus-visible {
+            outline: 2px solid #ff5b1f;
+            outline-offset: 2px;
         }
     </style>
     <script>
@@ -116,11 +130,12 @@
                 <path fill="#F26E14" d="M529 478H631V540L541 630H411L529 512Z" />
             </g>
         </svg>
+        <p class="label" id="label">Offline</p>
         <h1 id="title">No internet connection</h1>
-        <p id="desc">This page hasn't been cached for offline use yet. Connect to the network and try again.</p>
+        <p class="desc" id="desc">This page isn't saved on your device yet. Connect to the internet and try again.</p>
         <div class="actions">
             <button class="btn btn-primary" id="retry-btn" type="button" onclick="window.location.reload()">Try again</button>
-            <a class="btn btn-secondary" id="tools-link" href="/en/image-tools">Open Image Tools</a>
+            <a class="btn" id="tools-link" href="/en/image-tools">Open image tools</a>
         </div>
     </main>
     <script>
@@ -133,24 +148,25 @@
             var copy = {
                 uk: {
                     title: "Немає з'єднання з інтернетом",
-                    desc: "Цю сторінку ще не збережено в кеші для роботи офлайн. Перевірте підключення та спробуйте знову.",
+                    desc: "Цю сторінку ще не збережено на вашому пристрої. Підключіться до інтернету й спробуйте знову.",
                     retry: "Спробувати знову",
-                    tools: "Відкрити обробку зображень"
+                    tools: "Відкрити зображення"
                 },
                 ru: {
                     title: "Нет подключения к интернету",
-                    desc: "Эта страница ещё не сохранена в кеше для работы офлайн. Проверьте подключение и повторите попытку.",
+                    desc: "Эта страница ещё не сохранена на вашем устройстве. Подключитесь к интернету и попробуйте снова.",
                     retry: "Повторить попытку",
-                    tools: "Открыть обработку изображений"
+                    tools: "Открыть изображения"
                 },
                 en: {
                     title: "No internet connection",
-                    desc: "This page hasn't been cached for offline use yet. Connect to the network and try again.",
+                    desc: "This page isn't saved on your device yet. Connect to the internet and try again.",
                     retry: "Try again",
-                    tools: "Open Image Tools"
+                    tools: "Open image tools"
                 }
             }[lang];
 
+            document.getElementById("label").textContent = lang === "en" ? "Offline" : "Офлайн";
             document.getElementById("title").textContent = copy.title;
             document.getElementById("desc").textContent = copy.desc;
             document.getElementById("retry-btn").textContent = copy.retry;

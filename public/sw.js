@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "ceratora-";
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const STATIC_CACHE = `${CACHE_PREFIX}static-${CACHE_VERSION}`;
 const PAGE_CACHE = `${CACHE_PREFIX}pages-${CACHE_VERSION}`;
 const RSC_CACHE = `${CACHE_PREFIX}rsc-${CACHE_VERSION}`;
@@ -23,9 +23,23 @@ const PRECACHE_ASSETS = [
     "/libarchive.wasm",
 ];
 
-const WARM_PAGES = ["/en", "/en/image-tools", "/uk", "/uk/image-tools"];
+const LOCALES = ["en", "uk", "ru"];
+const CODE_TOOLS = [
+    "json", "css", "yaml", "sql", "base64", "url", "jwt", "hash", "regex",
+    "diff", "case", "svg", "favicon", "color", "timestamp",
+];
+/** Saved for offline use, for the language that is open. */
+const APP_PATHS = [
+    "",
+    "/image-tools",
+    "/code-tools",
+    ...CODE_TOOLS.map((tool) => `/code-tools/${tool}`),
+];
+const WARM_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/** Big modules are saved when they are first used instead. */
+const BUILD_FILE = /static\/(?:chunks|media)\/[\w./~-]+?\.(?:js|mjs|css|woff2)/g;
 
-const STATIC_PUBLIC_PREFIXES = ["/icons/", "/libarchive/"];
+const STATIC_PUBLIC_PREFIXES = ["/icons/", "/libarchive/", "/home/"];
 const STATIC_PUBLIC_EXACT = new Set([
     "/offline.html",
     "/manifest.webmanifest",
@@ -45,18 +59,6 @@ self.addEventListener("install", (event) => {
             await Promise.allSettled(
                 PRECACHE_ASSETS.map((url) => staticCache.add(url)),
             );
-
-            if (!IS_DEV) {
-                const pageCache = await caches.open(PAGE_CACHE);
-                await Promise.allSettled(
-                    WARM_PAGES.map(async (url) => {
-                        const res = await fetch(url, { cache: "no-cache" });
-                        if (res.ok && !res.redirected && res.type === "basic") {
-                            await pageCache.put(url, res);
-                        }
-                    }),
-                );
-            }
 
             if (!self.registration.active) {
                 await self.skipWaiting();
@@ -87,7 +89,53 @@ self.addEventListener("message", (event) => {
     if (event.data && event.data.type === "SKIP_WAITING") {
         self.skipWaiting();
     }
+    if (event.data && event.data.type === "WARM" && !IS_DEV) {
+        event.waitUntil(warm(event.data.locale));
+    }
 });
+
+/** Saves a build file and every file it can load later. */
+async function saveBuildFile(url, cache, seen) {
+    if (seen.has(url)) return;
+    seen.add(url);
+    let response = await cache.match(url);
+    if (!response) {
+        response = await fetch(url);
+        if (!response.ok) return;
+        await cache.put(url, response.clone());
+    }
+    if (!/\.m?js$/.test(url)) return;
+    const files = (await response.text()).match(BUILD_FILE) ?? [];
+    for (const file of files) await saveBuildFile(`/_next/${file}`, cache, seen);
+}
+
+/** Saves all pages of a language with their code, so every tool opens offline. */
+async function warm(locale) {
+    if (!LOCALES.includes(locale)) return;
+    const pageCache = await caches.open(PAGE_CACHE);
+    const marker = `/__warm/${locale}`;
+    const last = await pageCache.match(marker);
+    if (last && Date.now() - Number(await last.text()) < WARM_INTERVAL_MS) return;
+
+    const staticCache = await caches.open(STATIC_CACHE);
+    const seen = new Set();
+    try {
+        for (const path of APP_PATHS) {
+            const url = `/${locale}${path}`;
+            const response = await fetch(url, { cache: "no-cache" });
+            if (!response.ok || response.redirected) throw new Error(url);
+            const html = await response.clone().text();
+            for (const file of html.match(BUILD_FILE) ?? []) {
+                await saveBuildFile(`/_next/${file}`, staticCache, seen);
+            }
+            // Last, so a saved page always has its code.
+            await pageCache.put(url, response);
+        }
+        await pageCache.put(marker, new Response(String(Date.now())));
+    } catch {
+        // Offline or a new version is on its way: the next visit goes on.
+    }
+}
 
 function isStaticPublicPath(pathname) {
     if (STATIC_PUBLIC_EXACT.has(pathname)) return true;
@@ -157,10 +205,13 @@ async function handleNavigation(request) {
         const cached = await pageCache.match(request, { ignoreSearch: true });
         if (cached) return cached;
 
-        if (url.pathname === "/") {
-            for (const candidate of ["/en", "/uk", "/ru"]) {
-                const localeMatch = await pageCache.match(candidate);
-                if (localeMatch) return localeMatch;
+        // Addresses without a language: the start page, shortcuts and files.
+        if (!LOCALES.includes(url.pathname.split("/")[1])) {
+            const path = url.pathname.replace(/\/$/, "");
+            const preferred = self.navigator.languages.map((name) => name.slice(0, 2));
+            for (const locale of [...preferred, ...LOCALES]) {
+                const target = `/${locale}${path}`;
+                if (await pageCache.match(target)) return Response.redirect(target);
             }
         }
 

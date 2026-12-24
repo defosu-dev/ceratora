@@ -15,6 +15,7 @@ import {
     SAFE_ZONE,
     zipPack,
 } from "@/lib/code/favicon";
+import { pendingStore, setFaviconFile } from "@/lib/code/pending";
 import type { Artwork } from "@/lib/code/raster";
 import { openText, useFileName, useToolSettings, useToolText } from "@/lib/code/store";
 import { getSvgBlob } from "@/lib/code/svg";
@@ -32,7 +33,6 @@ import { useShortcut } from "../_components/parts";
 import { Sheet, SheetButton } from "../_components/Sheet";
 import { Switch } from "../_components/Switch";
 import { ToolFrame } from "../_components/ToolFrame";
-import { faviconFile, setPendingFavicon } from "./faviconFile";
 
 const DEFAULTS = {
     mode: "pack" as "pack" | "ico",
@@ -97,7 +97,7 @@ export function FaviconTool() {
     const copy = useCopy();
     const [text] = useToolText("favicon");
     const svgName = useFileName("favicon");
-    const file = useStore(faviconFile, (state) => state.file);
+    const file = useStore(pendingStore, (state) => state.favicon);
     const [settings, setSettings] = useToolSettings("favicon", DEFAULTS);
     const { mode, background, fillTabs, padding, appName, themeColor, manifest } = settings;
     const isPack = mode === "pack";
@@ -155,12 +155,12 @@ export function FaviconTool() {
     const tagCount = head.split("\n").length - 1;
 
     const receiveText = (value: string, name?: string) => {
-        setPendingFavicon(null);
+        setFaviconFile(null);
         openText("favicon", { input: value }, name);
     };
     const receiveFile = async (next: File) => {
         if (next.type === "image/svg+xml" || /\.svg$/i.test(next.name)) receiveText(await next.text(), next.name);
-        else setPendingFavicon(next);
+        else setFaviconFile(next);
     };
     const copyHead = () => void copy(head);
     useShortcut("KeyC", copyHead);

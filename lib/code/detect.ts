@@ -58,7 +58,7 @@ export function detectTool(text: string): ToolId | null {
     if (CSS.test(trimmed) && !/=>|\bfunction\b|\bconst\b/.test(trimmed)) return "css";
     if (isBase64(trimmed)) return "base64";
     if (isYaml(trimmed)) return "yaml";
-    if (isLine && trimmed.length <= 200) return "case";
+    if (isLine && trimmed.length <= 80) return "case";
     return null;
 }
 

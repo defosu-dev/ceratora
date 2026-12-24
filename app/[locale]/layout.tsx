@@ -5,6 +5,7 @@ import { AppProvider } from "./_components/AppProvider";
 import AppShell from "./_components/AppShell";
 import { notFound } from "next/navigation";
 import { type Locale, LOCALES } from "@/lib/i18n";
+import { SITE_URL } from "@/lib/seo";
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -15,18 +16,6 @@ const geistMono = Geist_Mono({
     variable: "--font-geist-mono",
     subsets: ["latin", "cyrillic"],
 });
-
-const title = "Ceratora - Image Processing Tools";
-const description =
-    "Convert, compress and edit images directly in your browser";
-
-const ogImage = {
-    url: "/og-image.webp",
-    width: 1200,
-    height: 630,
-    alt: title,
-    type: "image/webp",
-};
 
 export const viewport: Viewport = {
     themeColor: [
@@ -39,12 +28,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-    metadataBase: new URL(
-        process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-    ),
+    metadataBase: new URL(SITE_URL),
     applicationName: "Ceratora",
-    title,
-    description,
+    title: { default: "Ceratora", template: "%s · Ceratora" },
     manifest: "/manifest.webmanifest",
     appleWebApp: {
         capable: true,
@@ -53,19 +39,6 @@ export const metadata: Metadata = {
     },
     formatDetection: {
         telephone: false,
-    },
-    openGraph: {
-        type: "website",
-        siteName: "Ceratora",
-        title,
-        description,
-        images: [ogImage],
-    },
-    twitter: {
-        card: "summary_large_image",
-        title,
-        description,
-        images: [ogImage.url],
     },
     icons: {
         icon: [
@@ -95,7 +68,7 @@ export default async function RootLayout({
     return (
         <html lang={locale} suppressHydrationWarning>
             <head>
-                {/* Лише тема — встановлюємо до рендеру, щоб уникнути FOUC */}
+                {/* Before the first paint, so the page doesn't flash. */}
                 <script
                     dangerouslySetInnerHTML={{
                         __html: `
