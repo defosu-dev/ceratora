@@ -29,7 +29,6 @@ export function base64ToBytes(text: string): Uint8Array<ArrayBuffer> | null {
 export function bytesToText(bytes: Uint8Array): string | null {
     try {
         const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-        // eslint-disable-next-line no-control-regex
         return /[\x00-\x08\x0E-\x1A\x1C-\x1F]/.test(text) ? null : text;
     } catch {
         return null;

@@ -453,7 +453,7 @@ export function Field({
 
 export function Kbd({ children }: { children: ReactNode }) {
     return (
-        <kbd className="label inline-flex h-4.5 min-w-5 items-center justify-center rounded-sm border border-line-3 px-1.5 text-[0.625rem] text-tx-2">
+        <kbd className="label inline-flex h-4.5 min-w-5 shrink-0 whitespace-nowrap items-center justify-center rounded-sm border border-line-3 px-1.5 text-[0.625rem] text-tx-2">
             {children}
         </kbd>
     );

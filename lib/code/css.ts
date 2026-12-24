@@ -54,6 +54,16 @@ export function loadMinifier() {
     return minifier;
 }
 
+/** All licence comments, each on its own line. */
+export const getLicenses = (source: string) =>
+    [...new Set(source.match(/\/\*![\s\S]*?\*\//g))].map((comment) => `${comment}\n`).join("");
+
+/** A source map for the same code with `lines` lines above it. */
+function moveMappings(map: string, lines: number): string {
+    const parsed = JSON.parse(map) as { mappings: string };
+    return JSON.stringify({ ...parsed, mappings: ";".repeat(lines) + parsed.mappings.replace(/^;+/, "") });
+}
+
 export async function minifyCss(source: string, options: CssMinifyOptions) {
     const { transform } = await loadMinifier();
     const { code, map, warnings } = transform({
@@ -64,14 +74,13 @@ export async function minifyCss(source: string, options: CssMinifyOptions) {
         errorRecovery: true,
         targets: TARGETS[options.browsers],
     });
-    let css = new TextDecoder().decode(code);
-    if (!options.keepLicense) {
-        // The minifier puts all kept comments first.
-        css = css.replace(/^(\s*\/\*![\s\S]*?\*\/)+\s*/, "");
-    }
+    // The minifier only keeps the licence comments that come before anything
+    // else, so all of them are added here instead.
+    const rules = new TextDecoder().decode(code).replace(/^(?:\/\*![\s\S]*?\*\/\s*)+/, "");
+    const head = options.keepLicense ? getLicenses(source) : "";
     return {
-        css,
-        map: map ? new TextDecoder().decode(map) : null,
+        css: head + rules,
+        map: map ? moveMappings(new TextDecoder().decode(map), head.split("\n").length - 1) : null,
         warnings: warnings.map(
             (warning): CssWarning => ({
                 message: warning.message,
