@@ -24,7 +24,23 @@ import { countLines, getByteLength, getOffset } from "@/lib/code/text";
 import { downloadBlob, downloadText, formatBytes, formatChange, getChange } from "@/lib/files";
 import { format, plural } from "@/lib/i18n";
 import { codeMessages, svgMessages } from "@/lib/i18n/code";
-import { ArrowRight, CodeXml, Copy, Download, ImageDown, Link2, Link2Off, PanelTop } from "lucide-react";
+import {
+    AlignLeft,
+    AppWindow,
+    ArrowRight,
+    Camera,
+    CodeXml,
+    Copy,
+    Download,
+    Globe,
+    Grid2x2,
+    ImageDown,
+    Link2,
+    Link2Off,
+    Minimize2,
+    Palette,
+    PanelTop,
+} from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "react-toastify";
@@ -196,8 +212,8 @@ export function SvgTool() {
                             value={pretty ? "format" : "minify"}
                             onChange={(next) => setSettings({ pretty: next === "format" })}
                             options={[
-                                { value: "format", label: code.format },
-                                { value: "minify", label: code.minify },
+                                { value: "format", label: code.format, icon: AlignLeft },
+                                { value: "minify", label: code.minify, icon: Minimize2 },
                             ]}
                         />
                     </div>
@@ -269,10 +285,10 @@ export function SvgTool() {
                         value={settings.format}
                         onChange={(next) => setSettings({ format: next })}
                         options={[
-                            { value: "png", label: "PNG", hint: t.alpha },
-                            { value: "webp", label: "WebP", hint: t.smaller },
-                            { value: "jpg", label: "JPG", hint: t.noAlpha },
-                            { value: "ico", label: "ICO", hint: t.windows },
+                            { value: "png", label: "PNG", icon: Grid2x2, hint: t.alpha },
+                            { value: "webp", label: "WebP", icon: Globe, hint: t.smaller },
+                            { value: "jpg", label: "JPG", icon: Camera, hint: t.noAlpha },
+                            { value: "ico", label: "ICO", icon: AppWindow, hint: t.windows },
                         ]}
                     />
                     <div>
@@ -337,8 +353,8 @@ export function SvgTool() {
                         value={background ? "color" : "none"}
                         onChange={(next) => setSettings({ background: next === "color" ? "#ffffff" : null })}
                         options={[
-                            { value: "none", label: t.transparent },
-                            { value: "color", label: t.color },
+                            { value: "none", label: t.transparent, icon: Grid2x2 },
+                            { value: "color", label: t.color, icon: Palette },
                         ]}
                     />
                     {background && <ColorPicker label={t.background} value={background} onChange={(next) => setSettings({ background: next })} />}

@@ -9,13 +9,14 @@ import {
     Brush,
     Columns2,
     Crop,
+    Eraser,
     type LucideIcon,
     Maximize2,
     MousePointer2,
     ZoomIn,
     ZoomOut,
 } from "lucide-react";
-import { openTool } from "./uiState";
+import { openTool, useUi } from "./uiState";
 
 function PaletteButton({
     icon: Icon,
@@ -41,7 +42,7 @@ function PaletteButton({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-                "group relative flex size-10 items-center justify-center rounded-sm transition-colors disabled:text-tx-3 disabled:opacity-50",
+                "group relative flex size-10 items-center max-[379px]:size-8.5 justify-center rounded-sm transition-colors disabled:text-tx-3 disabled:opacity-50",
                 active ? "bg-act text-act-ic" : "text-tx-2 hover:bg-raise hover:text-tx",
             )}
         >
@@ -73,6 +74,8 @@ export function ToolPalette({
     const t = useText(imageMessages);
     const tool = useImageStore((state) => state.tool);
     const locked = useImageStore((state) => state.phase !== "edit");
+    const paintTool = useUi((state) => state.paintTool);
+    const erasing = tool === "draw" && paintTool === "eraser";
     const tools: { id: Tool; icon: LucideIcon; label: string; key: string }[] = [
         { id: "preview", icon: MousePointer2, label: t.toolPreview, key: "V" },
         { id: "crop", icon: Crop, label: t.toolCrop, key: "C" },
@@ -93,11 +96,19 @@ export function ToolPalette({
                     icon={icon}
                     label={label}
                     shortcut={key}
-                    active={tool === id && !locked}
+                    active={tool === id && !locked && !(id === "draw" && erasing)}
                     disabled={locked}
-                    onClick={() => openTool(id)}
+                    onClick={() => openTool(id, id === "draw" && paintTool === "eraser" ? "brush" : undefined)}
                 />
             ))}
+            <PaletteButton
+                icon={Eraser}
+                label={t.eraser}
+                shortcut="E"
+                active={erasing && !locked}
+                disabled={locked}
+                onClick={() => openTool("draw", "eraser")}
+            />
             <i className="mx-1 h-6 w-px bg-line-2 lg:mx-0 lg:my-1 lg:h-px lg:w-6" />
             <PaletteButton icon={ZoomIn} label={t.zoomIn} onClick={() => onZoom(zoom * 1.25)} />
             <PaletteButton icon={ZoomOut} label={t.zoomOut} onClick={() => onZoom(zoom / 1.25)} />

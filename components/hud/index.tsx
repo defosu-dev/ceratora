@@ -6,6 +6,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import {
     type ComponentProps,
+    type ComponentType,
     type CSSProperties,
     type ReactNode,
     useId,
@@ -175,6 +176,7 @@ export interface Option<T extends string> {
     value: T;
     label: ReactNode;
     hint?: ReactNode;
+    icon?: ComponentType<{ className?: string }>;
 }
 
 /** Joined options: one of a few. */
@@ -208,13 +210,14 @@ export function Segmented<T extends string>({
                     disabled={disabled}
                     onClick={() => onChange(option.value)}
                     className={cn(
-                        "label h-7 min-w-0 flex-1 truncate px-2 transition-colors",
+                        "label flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 px-2 transition-colors",
                         option.value === value
                             ? "bg-raise font-semibold text-tx"
                             : "text-tx-3 hover:text-tx",
                     )}
                 >
-                    {option.label}
+                    {option.icon && <option.icon className="size-3.5 shrink-0" />}
+                    <span className="truncate">{option.label}</span>
                 </button>
             ))}
         </div>
@@ -255,12 +258,15 @@ export function Choice<T extends string>({
                         onClick={() => onChange(option.value)}
                         className={cn(
                             "min-w-0 rounded-sm border px-1.5 font-mono text-[0.8125rem] transition-colors active:scale-98",
-                            option.hint ? "py-1.5" : "h-8",
+                            option.hint || option.icon ? "py-1.5" : "h-8",
                             active
                                 ? "border-acc bg-raise font-medium text-tx shadow-[inset_0_0_0_0.5px_var(--acc)]"
                                 : "border-line-2 text-tx-2 hover:border-line-3 hover:text-tx",
                         )}
                     >
+                        {option.icon && (
+                            <option.icon className={cn("mx-auto mb-1 size-4", active && "text-acc-tx")} />
+                        )}
                         <span className="block truncate">{option.label}</span>
                         {option.hint && (
                             <span
@@ -280,6 +286,7 @@ export function Choice<T extends string>({
 }
 
 export function Toggle({
+    icon: Icon,
     label,
     hint,
     checked,
@@ -288,6 +295,7 @@ export function Toggle({
     offLabel,
     disabled,
 }: {
+    icon?: LucideIcon;
     label: string;
     hint?: string;
     checked: boolean;
@@ -306,7 +314,8 @@ export function Toggle({
             onClick={() => onChange(!checked)}
             className="flex w-full items-center justify-between gap-3 py-1 text-left disabled:opacity-50"
         >
-            <span className="min-w-0">
+            {Icon && <Icon className={cn("size-4 shrink-0", checked ? "text-acc-tx" : "text-tx-3")} />}
+            <span className="min-w-0 flex-1">
                 <span className="label block text-tx">{label}</span>
                 {hint && (
                     <span className="mt-0.5 block text-xs leading-4 text-tx-3">

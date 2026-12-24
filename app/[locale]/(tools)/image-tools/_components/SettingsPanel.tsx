@@ -40,34 +40,46 @@ import {
     useImageStore,
     useOutputNames,
 } from "@/lib/image/store";
-import type { BackgroundEdit, BackgroundFill } from "@/lib/image/types";
+import type { BackgroundEdit, BackgroundFill, PaintTool } from "@/lib/image/types";
 import { stripExtension } from "@/lib/image/names";
 import { cn } from "@/lib/utils";
 import * as SliderPrimitive from "@radix-ui/react-slider";
 import {
     Brush,
+    Camera,
+    CaseLower,
     ChevronDown,
     CircleCheck,
     Crop,
     Download,
+    Droplets,
+    Eraser,
     Eye,
     EyeOff,
     FileImage,
     FilePen,
     Gem,
     Globe,
+    Grid2x2,
+    ImageIcon,
     ImageOff,
+    Images,
     type LucideIcon,
+    Palette,
     Redo2,
     RotateCcw,
     Share2,
+    Slash,
     SlidersHorizontal,
+    SquareDashed,
     SquareRoundCorner,
+    Target,
     Trash2,
     Undo2,
 } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { applyCrop, ASPECTS, getAspectRatio } from "./Stage";
+import { cornerIcon, ratioIcon } from "./shapeIcons";
 import { getTotals } from "./totals";
 import {
     openTool,
@@ -186,9 +198,9 @@ function OutputSection() {
                     value={settings.format}
                     onChange={(value) => setOutput({ format: value })}
                     options={[
-                        { value: "webp", label: "WebP", hint: t.webpHint },
-                        { value: "png", label: "PNG", hint: t.pngHint },
-                        { value: "jpeg", label: "JPEG", hint: t.jpegHint },
+                        { value: "webp", label: "WebP", icon: Globe, hint: t.webpHint },
+                        { value: "png", label: "PNG", icon: Grid2x2, hint: t.pngHint },
+                        { value: "jpeg", label: "JPEG", icon: Camera, hint: t.jpegHint },
                     ]}
                 />
             </div>
@@ -197,8 +209,8 @@ function OutputSection() {
                 value={settings.mode}
                 onChange={(mode) => setOutput({ mode, ...(mode === "fit" && maxKB === null && { maxKB: RECIPES.web.maxKB }) })}
                 options={[
-                    { value: "fit", label: t.modeFit },
-                    { value: "manual", label: t.modeManual },
+                    { value: "fit", label: t.modeFit, icon: Target },
+                    { value: "manual", label: t.modeManual, icon: SlidersHorizontal },
                 ]}
             />
             {settings.mode === "fit" ? (
@@ -331,13 +343,21 @@ function ScopePicker({
                 value={value}
                 onChange={onChange}
                 options={[
-                    { value: "one", label: t.thisImage },
-                    { value: "selected", label: format(t.allSelected, { n: count }) },
+                    { value: "one", label: t.thisImage, icon: ImageIcon },
+                    { value: "selected", label: format(t.allSelected, { n: count }), icon: Images },
                 ]}
             />
         </div>
     );
 }
+
+const ASPECT_ICONS = {
+    free: SquareDashed,
+    original: ImageIcon,
+    ...(Object.fromEntries(
+        ASPECTS.flatMap(({ id, ratio }) => (ratio ? [[id, ratioIcon(ratio)]] : [])),
+    ) as Record<Exclude<CropAspect, "free" | "original">, ReturnType<typeof ratioIcon>>),
+};
 
 function SizeSection() {
     const t = useText(imageMessages);
@@ -430,6 +450,7 @@ function SizeSection() {
                     options={ASPECTS.map(({ id }) => ({
                         value: id,
                         label: id === "free" ? t.free : id === "original" ? t.asOriginal : id,
+                        icon: ASPECT_ICONS[id],
                     }))}
                     className="[&_button]:text-xs"
                 />
@@ -531,6 +552,7 @@ function NamesSection() {
                 </div>
             )}
             <Toggle
+                icon={CaseLower}
                 label={t.tidy}
                 hint={t.tidyHint}
                 checked={settings.tidy}
@@ -552,6 +574,8 @@ function NamesSection() {
 
 /** Larger than any image, so the corners always form a circle or a pill. */
 export const FULL_RADIUS = 9999;
+const RADII = [0, 8, 12, 16, 24, 32, 48, FULL_RADIUS];
+const CORNER_ICONS = Object.fromEntries(RADII.map((radius, i) => [radius, cornerIcon(i / (RADII.length - 1))]));
 
 function CornersSection() {
     const t = useText(imageMessages);
@@ -568,9 +592,10 @@ function CornersSection() {
                 columns={4}
                 value={String(radius)}
                 onChange={(value) => setRadius(Number(value))}
-                options={[0, 8, 12, 16, 24, 32, 48, FULL_RADIUS].map((value) => ({
+                options={RADII.map((value) => ({
                     value: String(value),
                     label: value === FULL_RADIUS ? t.full : String(value),
+                    icon: CORNER_ICONS[value],
                 }))}
             />
             <div>
@@ -636,6 +661,7 @@ function BackgroundSection() {
     return (
         <>
             <Toggle
+                icon={ImageOff}
                 label={t.removeBg}
                 hint={t.removeBgHint}
                 checked={background.removed}
@@ -683,9 +709,9 @@ function BackgroundSection() {
                                 change({ fill: kind === "color" ? { kind, color: "#ffffff" } : { kind } })
                             }
                             options={[
-                                { value: "transparent", label: t.transparent },
-                                { value: "color", label: t.color },
-                                { value: "blur", label: t.blur },
+                                { value: "transparent", label: t.transparent, icon: Grid2x2 },
+                                { value: "color", label: t.color, icon: Palette },
+                                { value: "blur", label: t.blur, icon: Droplets },
                             ]}
                             className="[&_button]:text-xs"
                         />
@@ -707,6 +733,8 @@ function BackgroundSection() {
     );
 }
 
+const PAINT_ICONS: Record<PaintTool, LucideIcon> = { brush: Brush, eraser: Eraser, line: Slash };
+
 function DrawingSection() {
     const t = useText(imageMessages);
     const entry = useActiveEntry();
@@ -723,9 +751,9 @@ function DrawingSection() {
                     value={paintTool}
                     onChange={(tool) => openTool("draw", tool)}
                     options={[
-                        { value: "brush", label: t.brush, hint: "B" },
-                        { value: "eraser", label: t.eraser, hint: "E" },
-                        { value: "line", label: t.line, hint: "L" },
+                        { value: "brush", label: t.brush, icon: PAINT_ICONS.brush, hint: "B" },
+                        { value: "eraser", label: t.eraser, icon: PAINT_ICONS.eraser, hint: "E" },
+                        { value: "line", label: t.line, icon: PAINT_ICONS.line, hint: "L" },
                     ]}
                 />
             </div>
@@ -759,8 +787,11 @@ function DrawingSection() {
                     {format(t.strokes, { n: strokes.length })}
                 </Label>
                 <ul className="max-h-40 space-y-1 overflow-y-auto">
-                    {strokes.map((stroke, i) => (
+                    {strokes.map((stroke, i) => {
+                        const Icon = PAINT_ICONS[stroke.tool];
+                        return (
                         <li key={stroke.id} className="flex h-7 items-center gap-2 border border-line-2 bg-card pl-2.5">
+                            <Icon className="size-3.5 shrink-0 text-tx-3" />
                             {stroke.tool !== "eraser" && (
                                 <i className="size-2.5 rounded-full border border-line-3" style={{ backgroundColor: stroke.color }} />
                             )}
@@ -794,7 +825,8 @@ function DrawingSection() {
                                 <Trash2 className="size-3.5" />
                             </button>
                         </li>
-                    )).reverse()}
+                        );
+                    }).reverse()}
                 </ul>
             </div>
         </>

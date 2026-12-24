@@ -211,8 +211,8 @@ function MobileMenu({ onClose }: { onClose: () => void }) {
                         value={theme}
                         onChange={(next) => next !== theme && toggleTheme()}
                         options={[
-                            { value: "light", label: t.themeLight },
-                            { value: "dark", label: t.themeDark },
+                            { value: "light", label: t.themeLight, icon: Sun },
+                            { value: "dark", label: t.themeDark, icon: Moon },
                         ]}
                         className="[&_button]:h-10"
                     />

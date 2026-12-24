@@ -7,7 +7,7 @@ import { decodeUrl, encodeUrl, parseUrl, type UrlScope } from "@/lib/code/encode
 import { useToolSettings, useToolText } from "@/lib/code/store";
 import { format } from "@/lib/i18n";
 import { codeMessages, encodeMessages } from "@/lib/i18n/code";
-import { Link2, Unlink2 } from "lucide-react";
+import { Braces, Globe, Link2, type LucideIcon, TextCursorInput, Unlink2 } from "lucide-react";
 import { useMemo } from "react";
 import { ResultRow } from "../_components/parts";
 import { TextTool } from "../_components/TextTool";
@@ -16,6 +16,8 @@ const DEFAULTS = {
     mode: "decode" as "encode" | "decode",
     scope: "component" as UrlScope,
 };
+
+const SCOPE_ICONS: Record<UrlScope, LucideIcon> = { component: Braces, address: Globe, form: TextCursorInput };
 
 export function UrlTool() {
     const code = useText(codeMessages);
@@ -72,6 +74,7 @@ export function UrlTool() {
                                 value,
                                 label: scopeNames[value][0],
                                 hint: scopeNames[value][1],
+                                icon: SCOPE_ICONS[value],
                             }))}
                         />
                     ),

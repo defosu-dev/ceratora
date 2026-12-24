@@ -17,7 +17,7 @@ import {
     useImageStore,
 } from "@/lib/image/store";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ArrowRight, Check, Columns2, Download } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Columns2, Download, FileArchive, Files, Folder } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { getFormatName } from "./Stage";
 
@@ -145,14 +145,15 @@ export function ResultsPanel() {
                         value={settings.downloadAs}
                         onChange={(downloadAs) => setSettings({ downloadAs })}
                         options={[
-                            { value: "zip", label: ".zip", hint: format(t.oneFile, { size: formatBytes(after) }) },
-                            { value: "files", label: t.asFiles, hint: plural(locale, results.length, t.fileCount) },
+                            { value: "zip", label: ".zip", icon: FileArchive, hint: format(t.oneFile, { size: formatBytes(after) }) },
+                            { value: "files", label: t.asFiles, icon: Files, hint: plural(locale, results.length, t.fileCount) },
                         ]}
                     />
                 </div>
             )}
             {settings.downloadAs === "zip" && results.length > 1 && results.some((result) => result.folder) && (
                 <Toggle
+                    icon={Folder}
                     label={t.keepFolders}
                     checked={settings.keepFolders}
                     onChange={(keepFolders) => setSettings({ keepFolders })}
