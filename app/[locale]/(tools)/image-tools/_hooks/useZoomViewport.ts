@@ -37,7 +37,9 @@ export function useZoomViewport({
     const viewportRef = useRef<HTMLElement | null>(null);
     const [zoom, setZoom] = useState(1);
     const zoomRef = useRef(1);
-    const anchorRef = useRef<{ x: number; y: number; ratio: number } | null>(
+    const contentRef = useRef<HTMLDivElement>(null);
+    /** A point of the viewport and the part of the content shown there. */
+    const anchorRef = useRef<{ x: number; y: number; partX: number; partY: number } | null>(
         null,
     );
     const panRef = useRef<PanState | null>(null);
@@ -54,12 +56,16 @@ export function useZoomViewport({
             const current = zoomRef.current;
             const next = Math.min(max, Math.max(min, value));
             if (next === current) return;
-            const element = viewportRef.current;
-            if (element) {
+            const frame = viewportRef.current?.getBoundingClientRect();
+            const content = contentRef.current?.getBoundingClientRect();
+            if (frame && content) {
+                const left = x ?? frame.width / 2;
+                const top = y ?? frame.height / 2;
                 anchorRef.current = {
-                    x: x ?? element.clientWidth / 2,
-                    y: y ?? element.clientHeight / 2,
-                    ratio: next / current,
+                    x: left,
+                    y: top,
+                    partX: (frame.left + left - content.left) / content.width,
+                    partY: (frame.top + top - content.top) / content.height,
                 };
             }
             zoomRef.current = next;
@@ -79,11 +85,11 @@ export function useZoomViewport({
         const anchor = anchorRef.current;
         const element = viewportRef.current;
         anchorRef.current = null;
-        if (!anchor || !element) return;
-        element.scrollLeft =
-            (element.scrollLeft + anchor.x) * anchor.ratio - anchor.x;
-        element.scrollTop =
-            (element.scrollTop + anchor.y) * anchor.ratio - anchor.y;
+        const content = contentRef.current?.getBoundingClientRect();
+        if (!anchor || !element || !content) return;
+        const frame = element.getBoundingClientRect();
+        element.scrollLeft += content.left + anchor.partX * content.width - frame.left - anchor.x;
+        element.scrollTop += content.top + anchor.partY * content.height - frame.top - anchor.y;
     }, [zoom]);
 
     // Native listener: React's onWheel is passive and can't preventDefault.
@@ -158,6 +164,8 @@ export function useZoomViewport({
         zoomTo,
         reset,
         attach,
+        /** Goes on the element that changes its size with `zoom`. */
+        contentRef,
         panHandlers: {
             onPointerDown,
             onPointerMove,

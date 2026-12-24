@@ -36,14 +36,7 @@ import {
     Move,
     PenLine,
 } from "lucide-react";
-import {
-    type PointerEvent,
-    type ReactNode,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-} from "react";
+import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { usePreviewImages } from "../_hooks/usePreviewImages";
 import { useZoomViewport } from "../_hooks/useZoomViewport";
 import { CropEditor } from "./CropEditor";
@@ -58,7 +51,11 @@ const FORMAT_LABELS: Record<ImageFormat, string> = {
 };
 
 export function getFormatName(file: File) {
-    const name = file.type.split("/").pop()?.replace(/\+xml$|^x-/, "") || "?";
+    const name =
+        file.type
+            .split("/")
+            .pop()
+            ?.replace(/\+xml$|^x-/, "") || "?";
     return name === "webp" ? "WebP" : name.replace("jpeg", "jpg").toUpperCase();
 }
 
@@ -74,27 +71,16 @@ function Pixels({ image, alt, className }: { image: Drawable; alt: string; class
         canvas.height = image.height;
         canvas.getContext("2d")!.drawImage(image, 0, 0);
     }, [image]);
-    return (
-        <canvas
-            ref={ref}
-            role="img"
-            aria-label={alt}
-            className={cn("absolute inset-0 size-full", className)}
-        />
-    );
+    return <canvas ref={ref} role="img" aria-label={alt} className={cn("absolute inset-0 size-full", className)} />;
 }
 
-/** Pixel marks along one side of the image. */
 function useElementSize() {
     const [element, ref] = useState<HTMLElement | null>(null);
     const [size, setSize] = useState({ width: 0, height: 0 });
     useEffect(() => {
         if (!element) return;
-        const observer = new ResizeObserver(([entry]) =>
-            setSize({
-                width: entry.contentRect.width,
-                height: entry.contentRect.height,
-            }),
+        const observer = new ResizeObserver(() =>
+            setSize({ width: element.offsetWidth, height: element.offsetHeight }),
         );
         observer.observe(element);
         return () => observer.disconnect();
@@ -200,7 +186,12 @@ function CompareView({
     );
 }
 
-function Hint({ icon: Icon, keys, children, ...props }: {
+function Hint({
+    icon: Icon,
+    keys,
+    children,
+    ...props
+}: {
     icon: LucideIcon;
     keys?: string[];
     children: ReactNode;
@@ -223,7 +214,9 @@ function Hint({ icon: Icon, keys, children, ...props }: {
             <Icon className="size-3.5" />
             {children}
             <span className="hidden gap-1 lg:flex">
-                {keys?.map((key) => <Kbd key={key}>{key}</Kbd>)}
+                {keys?.map((key) => (
+                    <Kbd key={key}>{key}</Kbd>
+                ))}
             </span>
         </Tag_>
     );
@@ -250,18 +243,17 @@ export function Stage() {
     const phase = useImageStore((state) => state.phase);
     const run = useImageStore((state) => state.run);
     const names = useOutputNames();
-    const { paintTool, paintColor, paintSize, cropScope, peeking, renamingId } =
-        useUi((state) => state);
+    const { paintTool, paintColor, paintSize, cropScope, peeking, renamingId } = useUi((state) => state);
 
     const running = phase === "processing" && run !== null;
-    const entry: Entry | null = running
-        ? (entries.find((e) => e.id === run.current) ?? active)
-        : active;
+    const entry: Entry | null = running ? (entries.find((e) => e.id === run.current) ?? active) : active;
     const tool = running ? "preview" : chosenTool;
 
     const { photo, cutout, isRemoving, removeFailed, retry } = usePreviewImages(entry);
-    const [viewportRef, viewport] = useElementSize();
-    const { zoom, zoomTo, reset, attach, panHandlers } = useZoomViewport({
+    const [headRef, head] = useElementSize();
+    const [footRef, foot] = useElementSize();
+    const [freeRef, free] = useElementSize();
+    const { zoom, zoomTo, reset, attach, contentRef, panHandlers } = useZoomViewport({
         min: 0.25,
         max: 16,
     });
@@ -287,10 +279,7 @@ export function Stage() {
 
     const needsBefore = tool === "compare" || peeking;
     const before = useMemo<Drawable | null>(
-        () =>
-            photo && options && needsBefore
-                ? finish(photo, plain(options), scale)
-                : null,
+        () => (photo && options && needsBefore ? finish(photo, plain(options), scale) : null),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [photo, optionsKey, scale, needsBefore],
     );
@@ -305,16 +294,20 @@ export function Stage() {
     const natural = editsWhole ? { width: entry.width, height: entry.height } : output;
     const isReady = entry.width > 0;
     const available = {
-        width: Math.max(80, viewport.width - 16),
-        height: Math.max(80, viewport.height - 16),
+        width: Math.max(80, free.width - 16),
+        height: Math.max(80, free.height - 16),
     };
-    const fit = Math.min(
-        1,
-        available.width / (natural.width || 1),
-        available.height / (natural.height || 1),
-    );
+    const fit = Math.min(1, available.width / (natural.width || 1), available.height / (natural.height || 1));
     const width = Math.max(1, natural.width * fit * zoom);
     const height = Math.max(1, natural.height * fit * zoom);
+
+    // The image fits between the texts, and goes under them when enlarged.
+    const space = { top: head.height + 28, bottom: foot.height + 20 };
+    const isCovering = width > free.width || height > free.height;
+    const plate = cn(
+        "pointer-events-auto rounded-sm border border-transparent px-2.5 py-1.5 transition-colors",
+        isCovering && "border-line-2 bg-card shadow-float",
+    );
 
     const area = CropUtils.getArea(entry.width, entry.height, entry.edits.crop);
     const isRenaming = renamingId === entry.id;
@@ -334,7 +327,10 @@ export function Stage() {
           : isRenaming
             ? { tone: "acc", text: t.rename }
             : tool === "crop"
-              ? { tone: "acc", text: `${t.cropping} · ${cropScope === "one" ? t.thisImage : format(t.allSelected, { n: entries.filter((e) => e.selected).length })}` }
+              ? {
+                    tone: "acc",
+                    text: `${t.cropping} · ${cropScope === "one" ? t.thisImage : format(t.allSelected, { n: entries.filter((e) => e.selected).length })}`,
+                }
               : tool === "compare"
                 ? { tone: "acc", text: t.comparing }
                 : tool === "draw"
@@ -346,202 +342,245 @@ export function Stage() {
                       : { tone: "mute", text: format(t.previewing, { i: index + 1, n: entries.length }) };
 
     const formatLabel = FORMAT_LABELS[settings.format];
-    const qualityLabel = settings.format === "png" && estimate?.quality === 100 ? "" : estimate ? ` ${Math.round(estimate.quality)}%` : "";
+    const qualityLabel =
+        settings.format === "png" && estimate?.quality === 100
+            ? ""
+            : estimate
+              ? ` ${Math.round(estimate.quality)}%`
+              : "";
     const change = estimate ? getChange(entry.file.size, estimate.blob.size) : 0;
 
     return (
-        <div className="stage relative flex min-h-0 flex-1 flex-col">
+        <div className="stage relative min-h-0 flex-1 overflow-hidden">
             <ToolPalette
                 zoom={zoom}
                 onZoom={zoomTo}
                 onFit={reset}
                 className="absolute top-5 left-5 hidden flex-col py-0.5 lg:flex"
             />
-            <div className="flex h-12 shrink-0 items-center gap-3.5 px-4 lg:h-auto lg:px-26 lg:pt-5 lg:pb-1">
-                <h2 className="min-w-0 truncate font-mono text-sm font-medium">
-                    {isRenaming || phase === "edit" && entry.customName ? name : entry.file.name}
-                </h2>
-                <Tag tone={tag.tone}>{tag.text}</Tag>
+            <div
+                ref={headRef}
+                className="pointer-events-none absolute inset-x-0 top-0 z-10 flex px-1.5 pt-1.5 lg:px-23.5 lg:pt-3.5"
+            >
+                <div className={cn(plate, "flex min-w-0 items-center gap-3.5")}>
+                    <h2 className="min-w-0 truncate font-mono text-sm font-medium">
+                        {isRenaming || (phase === "edit" && entry.customName) ? name : entry.file.name}
+                    </h2>
+                    <Tag tone={tag.tone}>{tag.text}</Tag>
+                </div>
             </div>
+            <div
+                ref={freeRef}
+                aria-hidden
+                className="pointer-events-none invisible absolute inset-x-5 lg:right-12 lg:left-30"
+                style={space}
+            />
 
             {/* The image */}
             <div
-                ref={(element) => {
-                    attach(element);
-                    viewportRef(element);
-                }}
+                ref={attach}
                 {...panHandlers}
                 className={cn(
-                    "relative m-3 mt-5 flex min-h-0 flex-1 p-2 lg:mr-10 lg:ml-28",
-                    zoom > 1 ? "cursor-grab overflow-auto active:cursor-grabbing" : "overflow-visible",
+                    "absolute inset-0 overflow-auto [scrollbar-width:none]",
+                    zoom > 1 && "cursor-grab active:cursor-grabbing",
                 )}
             >
-                {entry.unreadable ? (
-                    <p className="m-auto max-w-sm text-center text-sm text-tx-2">{t.unreadableHint}</p>
-                ) : !isReady ? (
-                    <Loader2 className="m-auto size-6 animate-spin text-tx-3" />
-                ) : (
-                    <div
-                        className="relative m-auto shrink-0 shadow-float"
-                        style={{ width, height }}
-                    >
-                        <Ruler length={natural.width} size={width} />
-                        <div className="hidden lg:block">
-                            <Ruler length={natural.height} size={height} vertical />
-                        </div>
-                        <div key={entry.id} className="checker absolute inset-0 animate-fade overflow-hidden">
-                            {!shown && entry.thumbUrl && (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={entry.thumbUrl} alt="" className="absolute inset-0 size-full object-cover opacity-60 blur-sm" />
-                            )}
-                            {shown && tool === "draw" && !running ? (
-                                <PaintLayer
-                                    image={shown}
-                                    alt={entry.file.name}
-                                    strokes={entry.edits.strokes}
-                                    tool={paintTool}
-                                    color={paintColor}
-                                    size={paintSize}
-                                    onStroke={addStroke}
-                                />
-                            ) : shown && before && tool === "compare" ? (
-                                <CompareView
-                                    before={<Pixels image={before} alt={t.original} />}
-                                    beforeLabel={`${t.original} · ${formatBytes(entry.file.size)}`}
-                                    after={
-                                        afterUrl ? (
-                                            // A blob URL can't go through next/image.
-                                            // eslint-disable-next-line @next/next/no-img-element
-                                            <img src={afterUrl} alt={t.after} draggable={false} className="checker absolute inset-0 size-full" />
-                                        ) : (
-                                            <Pixels image={shown} alt={t.after} className="checker" />
-                                        )
-                                    }
-                                    afterLabel={
-                                        estimate
-                                            ? `${formatLabel}${qualityLabel} · ${formatBytes(estimate.blob.size)}`
-                                            : t.calculating
-                                    }
-                                />
-                            ) : (
-                                tool !== "crop" && shown && (
-                                    <Pixels image={peeking && before ? before : shown} alt={entry.file.name} />
-                                )
-                            )}
-                            {isRemoving && (
-                                <span className="absolute inset-0 flex items-center justify-center bg-black/50">
-                                    <span className="label flex items-center gap-2 bg-black/75 px-3 py-2 text-white">
-                                        <Loader2 className="size-4 animate-spin" />
-                                        {t.removingBg}
+                <div
+                    className="flex h-max min-h-full w-max min-w-full px-5 lg:pr-12 lg:pl-30"
+                    style={{ paddingTop: space.top, paddingBottom: space.bottom }}
+                >
+                    {entry.unreadable ? (
+                        <p className="m-auto max-w-sm text-center text-sm text-tx-2">{t.unreadableHint}</p>
+                    ) : !isReady ? (
+                        <Loader2 className="m-auto size-6 animate-spin text-tx-3" />
+                    ) : (
+                        <div
+                            ref={contentRef}
+                            className="relative m-auto shrink-0 shadow-float"
+                            style={{ width, height }}
+                        >
+                            <Ruler length={natural.width} size={width} />
+                            <div className="hidden lg:block">
+                                <Ruler length={natural.height} size={height} vertical />
+                            </div>
+                            <div key={entry.id} className="checker absolute inset-0 animate-fade overflow-hidden">
+                                {!shown && entry.thumbUrl && (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                        src={entry.thumbUrl}
+                                        alt=""
+                                        className="absolute inset-0 size-full object-cover opacity-60 blur-sm"
+                                    />
+                                )}
+                                {shown && tool === "draw" && !running ? (
+                                    <PaintLayer
+                                        image={shown}
+                                        alt={entry.file.name}
+                                        strokes={entry.edits.strokes}
+                                        tool={paintTool}
+                                        color={paintColor}
+                                        size={paintSize}
+                                        onStroke={addStroke}
+                                    />
+                                ) : shown && before && tool === "compare" ? (
+                                    <CompareView
+                                        before={<Pixels image={before} alt={t.original} />}
+                                        beforeLabel={`${t.original} · ${formatBytes(entry.file.size)}`}
+                                        after={
+                                            afterUrl ? (
+                                                // A blob URL can't go through next/image.
+                                                // eslint-disable-next-line @next/next/no-img-element
+                                                <img
+                                                    src={afterUrl}
+                                                    alt={t.after}
+                                                    draggable={false}
+                                                    className="checker absolute inset-0 size-full"
+                                                />
+                                            ) : (
+                                                <Pixels image={shown} alt={t.after} className="checker" />
+                                            )
+                                        }
+                                        afterLabel={
+                                            estimate
+                                                ? `${formatLabel}${qualityLabel} · ${formatBytes(estimate.blob.size)}`
+                                                : t.calculating
+                                        }
+                                    />
+                                ) : (
+                                    tool !== "crop" &&
+                                    shown && <Pixels image={peeking && before ? before : shown} alt={entry.file.name} />
+                                )}
+                                {isRemoving && (
+                                    <span className="absolute inset-0 flex items-center justify-center bg-black/50">
+                                        <span className="label flex items-center gap-2 bg-black/75 px-3 py-2 text-white">
+                                            <Loader2 className="size-4 animate-spin" />
+                                            {t.removingBg}
+                                        </span>
                                     </span>
-                                </span>
+                                )}
+                                {running && (
+                                    <>
+                                        <i className="absolute inset-0 bg-black/30" />
+                                        <i className="absolute inset-x-0 h-0.5 animate-scan bg-acc" />
+                                    </>
+                                )}
+                            </div>
+                            {shown && tool === "crop" && !running && (
+                                <CropEditor
+                                    natural={natural}
+                                    crop={entry.edits.crop ?? CropUtils.FULL}
+                                    aspect={getAspectRatio(entry)}
+                                    zoom={zoom}
+                                    onZoomChange={zoomTo}
+                                    areaLabel={t.cropBox}
+                                    onChange={(crop) => applyCrop(entry, crop, cropScope)}
+                                >
+                                    <Pixels image={shown} alt={entry.file.name} />
+                                </CropEditor>
                             )}
-                            {running && (
-                                <>
-                                    <i className="absolute inset-0 bg-black/30" />
-                                    <i className="absolute inset-x-0 h-0.5 animate-scan bg-acc" />
-                                </>
-                            )}
+                            <Brackets className="text-tx" size={13} offset={7} />
                         </div>
-                        {shown && tool === "crop" && !running && (
-                            <CropEditor
-                                natural={natural}
-                                crop={entry.edits.crop ?? CropUtils.FULL}
-                                aspect={getAspectRatio(entry)}
-                                zoom={zoom}
-                                onZoomChange={zoomTo}
-                                areaLabel={t.cropBox}
-                                onChange={(crop) => applyCrop(entry, crop, cropScope)}
+                    )}
+                </div>
+            </div>
+
+            <div ref={footRef} className="pointer-events-none absolute inset-x-0 bottom-0 z-10">
+                {/* Before → after and what can be done here */}
+                <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 px-1.5 pb-1.5 lg:px-23.5 lg:pb-3.5 [&>*]:pointer-events-auto">
+                    <div className={cn(plate, "min-w-0")}>
+                        {isRenaming ? (
+                            <Pair before={[t.was, entry.file.name]} after={[t.willBe, name]} />
+                        ) : tool === "crop" ? (
+                            <Pair
+                                before={[t.original, `${entry.width}×${entry.height}`]}
+                                after={[t.cropped, `${area.width}×${area.height}`]}
+                            />
+                        ) : (
+                            <Pair
+                                before={[t.original, `${getFormatName(entry.file)} · ${formatBytes(entry.file.size)}`]}
+                                after={[
+                                    running ? t.trying : t.after,
+                                    !entry.selected && !running
+                                        ? t.notSelected
+                                        : running
+                                          ? `${formatLabel}${run.quality && run.quality < 100 ? ` ${run.quality}%` : ""}`
+                                          : estimate
+                                            ? `${formatLabel}${qualityLabel} · ${formatBytes(estimate.blob.size)}`
+                                            : failed
+                                              ? t.failedEstimate
+                                              : `${formatLabel} · ${t.calculating}`,
+                                ]}
                             >
-                                <Pixels image={shown} alt={entry.file.name} />
-                            </CropEditor>
+                                {estimate && entry.selected && !running && (
+                                    <Tag tone={change < 0 ? "ok" : "mute"}>{formatChange(change)}</Tag>
+                                )}
+                            </Pair>
                         )}
-                        <Brackets className="text-tx" size={13} offset={7} />
+                    </div>
+                    {removeFailed ? (
+                        <HudButton
+                            size="sm"
+                            onClick={() => {
+                                retry();
+                                retryEstimate(entry.id);
+                            }}
+                        >
+                            {t.retry}
+                        </HudButton>
+                    ) : running ? null : isRenaming ? (
+                        <Hint icon={PenLine} keys={["F2"]}>
+                            {t.hintRename}
+                        </Hint>
+                    ) : tool === "crop" ? (
+                        <span className="hidden gap-2 lg:flex">
+                            <Hint icon={Move}>{t.hintCrop}</Hint>
+                            <Hint icon={Check} keys={["Enter"]} onClick={() => openTool("preview")}>
+                                {t.done}
+                            </Hint>
+                        </span>
+                    ) : tool === "compare" ? (
+                        <span className="hidden lg:block">
+                            <Hint icon={ArrowLeftRight} keys={["←", "→"]}>
+                                {t.hintDrag}
+                            </Hint>
+                        </span>
+                    ) : tool === "draw" ? (
+                        <span className="hidden lg:block">
+                            <Hint icon={Brush} keys={["[", "]"]}>
+                                {t.hintDraw}
+                            </Hint>
+                        </span>
+                    ) : !entries.some((e) => e.selected) ? (
+                        <Hint icon={Check} keys={["Ctrl A"]} onClick={() => selectAll()}>
+                            {t.hintSelect}
+                        </Hint>
+                    ) : (
+                        <span className="hidden lg:block">
+                            <Hint
+                                icon={Columns2}
+                                keys={[shell.space]}
+                                onPointerDown={() => uiStore.set({ peeking: true })}
+                                onPointerUp={() => uiStore.set({ peeking: false })}
+                                onPointerLeave={() => uiStore.set({ peeking: false })}
+                            >
+                                {t.hintHold}
+                            </Hint>
+                        </span>
+                    )}
+                </div>
+                <p
+                    className={cn(plate, "pointer-events-none absolute bottom-3.5 left-2.5 hidden lg:block")}
+                    lang={locale}
+                >
+                    <span className="label block text-[0.625rem] text-tx-3">{t.zoom}</span>
+                    <span className="font-mono text-xs text-tx-2">{Math.round(fit * zoom * 100)}%</span>
+                </p>
+                {!running && (
+                    <div className="flex justify-center pb-3 lg:hidden [&>*]:pointer-events-auto">
+                        <ToolPalette zoom={zoom} onZoom={zoomTo} onFit={reset} />
                     </div>
                 )}
             </div>
-
-            {/* Before → after and what can be done here */}
-            <div className="flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-2 px-4 pb-3 lg:px-26 lg:pb-5">
-                {isRenaming ? (
-                    <Pair
-                        before={[t.was, entry.file.name]}
-                        after={[t.willBe, name]}
-                    />
-                ) : tool === "crop" ? (
-                    <Pair
-                        before={[t.original, `${entry.width}×${entry.height}`]}
-                        after={[t.cropped, `${area.width}×${area.height}`]}
-                    />
-                ) : (
-                    <Pair
-                        before={[t.original, `${getFormatName(entry.file)} · ${formatBytes(entry.file.size)}`]}
-                        after={[
-                            running ? t.trying : t.after,
-                            !entry.selected && !running
-                                ? t.notSelected
-                                : running
-                                  ? `${formatLabel}${run.quality && run.quality < 100 ? ` ${run.quality}%` : ""}`
-                                  : estimate
-                                    ? `${formatLabel}${qualityLabel} · ${formatBytes(estimate.blob.size)}`
-                                    : failed
-                                      ? t.failedEstimate
-                                      : `${formatLabel} · ${t.calculating}`,
-                        ]}
-                    >
-                        {estimate && entry.selected && !running && (
-                            <Tag tone={change < 0 ? "ok" : "mute"}>{formatChange(change)}</Tag>
-                        )}
-                    </Pair>
-                )}
-                {removeFailed ? (
-                    <HudButton
-                        size="sm"
-                        onClick={() => {
-                            retry();
-                            retryEstimate(entry.id);
-                        }}
-                    >{t.retry}</HudButton>
-                ) : running ? null : isRenaming ? (
-                    <Hint icon={PenLine} keys={["F2"]}>{t.hintRename}</Hint>
-                ) : tool === "crop" ? (
-                    <span className="hidden gap-2 lg:flex">
-                        <Hint icon={Move}>{t.hintCrop}</Hint>
-                        <Hint icon={Check} keys={["Enter"]} onClick={() => openTool("preview")}>{t.done}</Hint>
-                    </span>
-                ) : tool === "compare" ? (
-                    <span className="hidden lg:block">
-                        <Hint icon={ArrowLeftRight} keys={["←", "→"]}>{t.hintDrag}</Hint>
-                    </span>
-                ) : tool === "draw" ? (
-                    <span className="hidden lg:block">
-                        <Hint icon={Brush} keys={["[", "]"]}>{t.hintDraw}</Hint>
-                    </span>
-                ) : !entries.some((e) => e.selected) ? (
-                    <Hint icon={Check} keys={["Ctrl A"]} onClick={() => selectAll()}>{t.hintSelect}</Hint>
-                ) : (
-                    <span className="hidden lg:block">
-                        <Hint
-                            icon={Columns2}
-                            keys={[shell.space]}
-                            onPointerDown={() => uiStore.set({ peeking: true })}
-                            onPointerUp={() => uiStore.set({ peeking: false })}
-                            onPointerLeave={() => uiStore.set({ peeking: false })}
-                        >
-                            {t.hintHold}
-                        </Hint>
-                    </span>
-                )}
-            </div>
-            <p className="pointer-events-none absolute bottom-5 left-5 hidden lg:block" lang={locale}>
-                <span className="label block text-[0.625rem] text-tx-3">{t.zoom}</span>
-                <span className="font-mono text-xs text-tx-2">{Math.round(fit * zoom * 100)}%</span>
-            </p>
-            {!running && (
-                <div className="flex justify-center pb-3 lg:hidden">
-                    <ToolPalette zoom={zoom} onZoom={zoomTo} onFit={reset} />
-                </div>
-            )}
         </div>
     );
 }
@@ -589,16 +628,11 @@ export function getAspectRatio(entry: Entry): number | null {
 }
 
 /** Sets a crop, matching its shape on the other images when asked. */
-export function applyCrop(
-    active: Entry,
-    crop: NonNullable<Entry["edits"]["crop"]>,
-    scope: "one" | "selected",
-) {
+export function applyCrop(active: Entry, crop: NonNullable<Entry["edits"]["crop"]>, scope: "one" | "selected") {
     const { cropAspect } = active.edits;
     editImages(scope, (entry) => {
         if (entry.width === 0) return {};
-        const own =
-            entry.id === active.id ? crop : CropUtils.transfer(crop, active, entry);
+        const own = entry.id === active.id ? crop : CropUtils.transfer(crop, active, entry);
         return { crop: CropUtils.isFull(own) ? null : own, cropAspect };
     });
 }
