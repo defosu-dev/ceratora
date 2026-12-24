@@ -642,6 +642,12 @@ export default function ImageToolsPage() {
     const removeBg = previewEntry
         ? (bgRemoved[previewEntry.id] ?? false)
         : false;
+    useEffect(() => {
+        return () => {
+            void BackgroundRemover.unload();
+        };
+    }, []);
+
     const [cutout, setCutout] = useState<{ file: File; blob: Blob } | null>(
         null,
     );
@@ -751,7 +757,9 @@ export default function ImageToolsPage() {
         setBgRemoved((prev) => ({ ...prev, [id]: enabled }));
         // Turning it on again retries a failed image.
         setCutoutFailed(null);
-        if (enabled) BackgroundRemover.load();
+        if (enabled && !BackgroundRemover.hasCached(previewEntry.file)) {
+            BackgroundRemover.load();
+        }
     };
 
     // Shortcuts: E eraser, B brush, Esc to put the tool down,
@@ -1042,6 +1050,8 @@ export default function ImageToolsPage() {
             setCrops({});
             setRadii({});
             setBgRemoved({});
+            setCutout(null);
+            setCutoutFailed(null);
             setPaints({});
             setRedos({});
             setPreviewFileId(null);
@@ -1316,10 +1326,13 @@ export default function ImageToolsPage() {
         setCrops({});
         setRadii({});
         setBgRemoved({});
+        setCutout(null);
+        setCutoutFailed(null);
         setPaints({});
         setRedos({});
         setPreviewFileId(null);
         resetResults();
+        void BackgroundRemover.unload();
     };
 
     const clearSelected = () => {

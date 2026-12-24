@@ -11,18 +11,21 @@ import {
     type PreTrainedModel,
     type Processor,
     RawImage,
+    type Tensor,
 } from "@huggingface/transformers";
 
 import { BG_MODELS, type BgDevice } from "./backgroundModels";
 
 export type BgWorkerRequest =
     | { type: "load"; remoteHost?: string }
-    | { type: "remove"; id: number; blob: Blob };
+    | { type: "remove"; id: number; blob: Blob }
+    | { type: "unload" };
 
 export type BgWorkerResponse =
     | { type: "progress"; progress: number; loaded: number; total: number }
     | { type: "ready"; device: BgDevice }
     | { type: "result"; id: number; blob: Blob }
+    | { type: "unloaded" }
     | { type: "error"; id?: number; message: string };
 
 interface LoadedModel {
@@ -62,11 +65,38 @@ function describeError(error: unknown): string {
     return String(error);
 }
 
+async function disposeLoadedModel(loaded: LoadedModel | null | undefined) {
+    if (!loaded) return;
+    try {
+        await loaded.model.dispose();
+    } catch {
+        // Ignore disposal errors during cleanup / fallback.
+    }
+}
+
+async function unloadModel(): Promise<void> {
+    const current = loading;
+    loading = null;
+    if (!current) return;
+    try {
+        const loaded = await current;
+        await disposeLoadedModel(loaded);
+    } catch {
+        // Ignore if loading itself had failed.
+    }
+}
+
 async function loadOn(device: BgDevice): Promise<LoadedModel> {
     const { id, dtype } = BG_MODELS[device];
     const model = await AutoModel.from_pretrained(id, {
         device,
         dtype,
+        // Disable ORT's persistent memory arena / pattern buffers to reduce
+        // peak WASM heap retention across runs.
+        session_options: {
+            enableCpuMemArena: false,
+            enableMemPattern: false,
+        },
         progress_callback: (info) => {
             if (info.status === "progress_total") {
                 post({
@@ -123,32 +153,59 @@ async function predictMask(
     { model, processor }: LoadedModel,
     image: RawImage,
 ): Promise<RawImage> {
-    const { pixel_values } = await processor(image);
-    const outputs = await model({ input_image: pixel_values });
-    // onnx-community names the output "output_image", the 512 export "logits".
-    const logits = outputs.output_image ?? outputs.logits;
-    return RawImage.fromTensor(logits[0].sigmoid().mul(255).to("uint8")).resize(
-        image.width,
-        image.height,
-    );
+    const inputs = (await processor(image)) as { pixel_values: Tensor };
+    const pixelValues = inputs.pixel_values;
+    let outputs: Record<string, Tensor> | null = null;
+    let maskTensor: Tensor | null = null;
+    let uint8Tensor: Tensor | null = null;
+
+    try {
+        outputs = (await model({ input_image: pixelValues })) as Record<
+            string,
+            Tensor
+        >;
+        // onnx-community names the output "output_image", the 512 export "logits".
+        const logits = (outputs.output_image ?? outputs.logits) as Tensor &
+            Record<number, Tensor>;
+        const prob = logits[0].sigmoid().mul_(255);
+        maskTensor = prob;
+        uint8Tensor = prob.to("uint8");
+        const rawMask = RawImage.fromTensor(uint8Tensor);
+        const resized = await rawMask.resize(image.width, image.height);
+        // Copy if resize returned the input view directly, so uint8Tensor can
+        // always be safely disposed in finally.
+        return resized === rawMask ? rawMask.clone() : resized;
+    } finally {
+        pixelValues?.dispose?.();
+        if (outputs) {
+            for (const tensor of Object.values(outputs)) {
+                tensor?.dispose?.();
+            }
+        }
+        maskTensor?.dispose?.();
+        uint8Tensor?.dispose?.();
+    }
 }
 
-async function removeBackground(blob: Blob): Promise<Blob> {
+async function predictMaskForBlob(blob: Blob): Promise<RawImage> {
     const image = await RawImage.fromBlob(blob);
-
     let loaded = await loadModel();
-    let mask: RawImage;
     try {
-        mask = await predictMask(loaded, image);
+        return await predictMask(loaded, image);
     } catch (error) {
         if (loaded.device !== "webgpu") throw error;
-        // E.g. out of GPU memory: retry once on WASM.
+        // E.g. out of GPU memory: dispose WebGPU session and retry once on WASM.
         console.warn("[bg-removal] WebGPU run failed, using WASM:", error);
         webgpuFailed = true;
         loading = null;
+        await disposeLoadedModel(loaded);
         loaded = await loadModel();
-        mask = await predictMask(loaded, image);
+        return await predictMask(loaded, image);
     }
+}
+
+async function removeBackground(blob: Blob): Promise<Blob> {
+    const mask = await predictMaskForBlob(blob);
 
     // Full-resolution source + model mask as the alpha channel.
     const bitmap = await createImageBitmap(blob);
@@ -165,7 +222,13 @@ async function removeBackground(blob: Blob): Promise<Blob> {
     }
     ctx.putImageData(pixels, 0, 0);
 
-    return canvas.convertToBlob({ type: "image/png" });
+    try {
+        return await canvas.convertToBlob({ type: "image/png" });
+    } finally {
+        // Release the OffscreenCanvas backing buffer immediately.
+        canvas.width = 0;
+        canvas.height = 0;
+    }
 }
 
 self.onmessage = async (event: MessageEvent<BgWorkerRequest>) => {
@@ -177,6 +240,12 @@ self.onmessage = async (event: MessageEvent<BgWorkerRequest>) => {
             console.error("[bg-removal] Model loading failed:", error);
             post({ type: "error", message: describeError(error) });
         }
+        return;
+    }
+
+    if (request.type === "unload") {
+        await unloadModel();
+        post({ type: "unloaded" });
         return;
     }
 

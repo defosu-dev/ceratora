@@ -2,6 +2,10 @@
 //
 // Main-thread API for in-browser background removal. The model runs in a
 // Web Worker (see backgroundRemoval.worker.ts); nothing leaves the device.
+//
+// WebAssembly linear memory can only grow and never shrinks while a worker is
+// alive, so the worker is gracefully disposed and terminated after a short
+// idle period (or on explicit unload) to return ~1–1.5 GB of RAM to the OS.
 
 import { BG_MODELS, type BgDevice } from "./backgroundModels";
 import type {
@@ -28,7 +32,13 @@ const MODEL_HOST = process.env.NEXT_PUBLIC_BG_MODEL_HOST || undefined;
 /** Cache API bucket Transformers.js stores downloaded files in. */
 const MODEL_CACHE_NAME = "transformers-cache";
 
+/** Terminate the idle worker after 10s so WASM/WebGPU memory is freed. */
+const IDLE_UNLOAD_MS = 10_000;
+/** Grace period for model.dispose() inside the worker before terminate(). */
+const DISPOSE_GRACE_MS = 500;
+
 let worker: Worker | null = null;
+let idleTimer: ReturnType<typeof setTimeout> | null = null;
 let status: BgRemovalStatus = { state: "idle", progress: 0 };
 let nextId = 0;
 const listeners = new Set<() => void>();
@@ -44,17 +54,38 @@ function setStatus(next: Partial<BgRemovalStatus>) {
     listeners.forEach((listener) => listener());
 }
 
+function clearIdleTimer() {
+    if (idleTimer !== null) {
+        clearTimeout(idleTimer);
+        idleTimer = null;
+    }
+}
+
+function scheduleIdleUnload() {
+    clearIdleTimer();
+    if (!worker || pending.size > 0) return;
+    idleTimer = setTimeout(() => {
+        idleTimer = null;
+        if (pending.size === 0) {
+            void BackgroundRemover.unload();
+        }
+    }, IDLE_UNLOAD_MS);
+}
+
 function send(message: BgWorkerRequest) {
+    clearIdleTimer();
     getWorker().postMessage(message);
 }
 
 function getWorker(): Worker {
     if (worker) return worker;
-    worker = new Worker(
+    const created = new Worker(
         new URL("./backgroundRemoval.worker.ts", import.meta.url),
         { type: "module" },
     );
-    worker.onmessage = (event: MessageEvent<BgWorkerResponse>) => {
+    created.onmessage = (event: MessageEvent<BgWorkerResponse>) => {
+        // Ignore messages from a worker that has already been detached/unloaded.
+        if (worker !== created) return;
         const message = event.data;
         switch (message.type) {
             case "progress":
@@ -67,10 +98,12 @@ function getWorker(): Worker {
                     device: message.device,
                     error: undefined,
                 });
+                scheduleIdleUnload();
                 break;
             case "result":
                 pending.get(message.id)?.resolve(message.blob);
                 pending.delete(message.id);
+                scheduleIdleUnload();
                 break;
             case "error":
                 console.error("[bg-removal]", message.message);
@@ -81,10 +114,12 @@ function getWorker(): Worker {
                 if (status.state !== "ready") {
                     setStatus({ state: "error", error: message.message });
                 }
+                scheduleIdleUnload();
                 break;
         }
     };
-    return worker;
+    worker = created;
+    return created;
 }
 
 export const BackgroundRemover = {
@@ -95,13 +130,18 @@ export const BackgroundRemover = {
             : BG_MODELS.wasm.sizeMB;
     },
 
+    /** Whether a cut-out for this exact Blob is already cached in memory. */
+    hasCached(blob: Blob): boolean {
+        return cache.has(blob);
+    },
+
     /** Whether the model was downloaded before (so no consent is needed). */
     async isModelCached(): Promise<boolean> {
         if (status.state === "ready") return true;
         if (typeof caches === "undefined") return false;
         try {
-            const cache = await caches.open(MODEL_CACHE_NAME);
-            const requests = await cache.keys();
+            const modelCache = await caches.open(MODEL_CACHE_NAME);
+            const requests = await modelCache.keys();
             const ids = Object.values(BG_MODELS).map((model) => model.id);
             return requests.some(
                 (request) =>
@@ -126,9 +166,70 @@ export const BackgroundRemover = {
 
     /** Starts downloading the model (no-op if already loading or loaded). */
     load(): void {
-        if (status.state === "loading" || status.state === "ready") return;
+        clearIdleTimer();
+        if (status.state === "loading" || status.state === "ready") {
+            if (status.state === "ready") scheduleIdleUnload();
+            return;
+        }
         setStatus({ state: "loading", progress: 0, error: undefined });
         send({ type: "load", remoteHost: MODEL_HOST });
+    },
+
+    /**
+     * Disposes the ONNX Runtime session and terminates the Web Worker so
+     * WASM linear memory and WebGPU buffers are returned to the OS.
+     */
+    unload(): Promise<void> {
+        clearIdleTimer();
+        const activeWorker = worker;
+        worker = null;
+
+        const hadPending = pending.size > 0;
+        if (hadPending) {
+            const err = new Error("Background removal worker unloaded");
+            pending.forEach((entry) => entry.reject(err));
+            pending.clear();
+        }
+
+        if (status.state !== "idle" || status.progress !== 0) {
+            setStatus({
+                state: "idle",
+                progress: 0,
+                device: undefined,
+                error: undefined,
+            });
+        }
+
+        if (!activeWorker) return Promise.resolve();
+
+        // If an inference was still running, terminate immediately rather than
+        // waiting on a blocked worker thread.
+        if (hadPending) {
+            activeWorker.terminate();
+            return Promise.resolve();
+        }
+
+        return new Promise<void>((resolve) => {
+            let done = false;
+            const finish = () => {
+                if (done) return;
+                done = true;
+                clearTimeout(fallbackTimer);
+                activeWorker.onmessage = null;
+                activeWorker.terminate();
+                resolve();
+            };
+
+            const fallbackTimer = setTimeout(finish, DISPOSE_GRACE_MS);
+            activeWorker.onmessage = (event: MessageEvent<BgWorkerResponse>) => {
+                if (event.data.type === "unloaded") finish();
+            };
+            try {
+                activeWorker.postMessage({ type: "unload" } satisfies BgWorkerRequest);
+            } catch {
+                finish();
+            }
+        });
     },
 
     /** Returns a PNG of the image with a transparent background. */
