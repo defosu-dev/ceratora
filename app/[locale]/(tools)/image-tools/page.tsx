@@ -18,6 +18,7 @@ import {
     BackgroundRemover,
 } from "@/lib/backgroundRemover";
 import { useTranslation } from "@/lib/i18n";
+import { getTransferFiles } from "@/lib/image/clipboard";
 import {
     ArchiveUtils,
     type CropRect,
@@ -1112,51 +1113,11 @@ export default function ImageToolsPage() {
 
     useEffect(() => {
         const handlePaste = (e: ClipboardEvent) => {
-            const clipboardData = e.clipboardData;
-            if (!clipboardData) return;
-
-            const candidateFiles: File[] = [];
-
-            // 1. Extract all files from clipboardData.items
-            if (clipboardData.items && clipboardData.items.length > 0) {
-                for (let i = 0; i < clipboardData.items.length; i++) {
-                    const item = clipboardData.items[i];
-                    if (item.kind === "file") {
-                        const file = item.getAsFile();
-                        if (file) {
-                            candidateFiles.push(file);
-                        }
-                    }
-                }
-            }
-
-            // 2. Extract all files from clipboardData.files
-            if (clipboardData.files && clipboardData.files.length > 0) {
-                for (let i = 0; i < clipboardData.files.length; i++) {
-                    const file = clipboardData.files[i];
-                    if (file) {
-                        candidateFiles.push(file);
-                    }
-                }
-            }
-
-            // 3. Filter valid image & archive files and deduplicate
-            const seen = new Set<string>();
-            const validFiles: File[] = [];
-
-            for (const file of candidateFiles) {
-                const isValid =
+            const validFiles = getTransferFiles(e.clipboardData).filter(
+                (file) =>
                     ArchiveUtils.isImageFile(file.name, file.type) ||
-                    ArchiveUtils.isArchive(file);
-
-                if (isValid) {
-                    const key = `${file.name}_${file.size}_${file.lastModified}`;
-                    if (!seen.has(key)) {
-                        seen.add(key);
-                        validFiles.push(file);
-                    }
-                }
-            }
+                    ArchiveUtils.isArchive(file),
+            );
 
             if (validFiles.length > 0) {
                 e.preventDefault();
@@ -1262,6 +1223,9 @@ export default function ImageToolsPage() {
                     if (paints[f.id]?.length) extra.strokes = paints[f.id];
                     return extra;
                 }),
+                (file) => {
+                    toast.error(`${t.imageTools.toast.error}: ${file.name}`);
+                },
             );
 
             if (controller.signal.aborted) {

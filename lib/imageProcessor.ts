@@ -2,6 +2,8 @@
 
 import JSZip from "jszip";
 import { BackgroundRemover } from "./backgroundRemover";
+import { toBitmapSource } from "./image/decode";
+import { resample } from "./image/resize";
 
 /** Crop area as fractions (0–1) of the source image size. */
 export interface CropRect {
@@ -70,9 +72,10 @@ export class ImageProcessor {
             strokes,
         } = options;
 
+        const decodable = await toBitmapSource(file);
         const source = removeBackground
-            ? await BackgroundRemover.remove(file)
-            : file;
+            ? await BackgroundRemover.remove(decodable)
+            : decodable;
         const imageBitmap = await createImageBitmap(source);
         const image = strokes?.length
             ? PaintUtils.render(imageBitmap, strokes)
@@ -95,7 +98,11 @@ export class ImageProcessor {
         const canvas = new OffscreenCanvas(width, height);
         const ctx = canvas.getContext("2d", { alpha: true })!;
 
-        ctx.clearRect(0, 0, width, height);
+        // JPEG has no transparency: without a fill it would turn black.
+        if (format === "jpeg") {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, width, height);
+        }
 
         if (cornerRadius > 0) {
             const maxRadius = Math.min(width, height) / 2;
@@ -104,17 +111,7 @@ export class ImageProcessor {
             ctx.clip();
         }
 
-        ctx.drawImage(
-            image,
-            area.x,
-            area.y,
-            area.width,
-            area.height,
-            0,
-            0,
-            width,
-            height,
-        );
+        ctx.drawImage(resample(image, area, { width, height }), 0, 0);
         imageBitmap.close();
 
         let blob: Blob;
@@ -250,6 +247,7 @@ export class ImageProcessor {
         signal?: AbortSignal,
         /** Per-file overrides (e.g. crop, corner radius), by index. */
         fileOptions?: (Partial<ImageProcessingOptions> | undefined)[],
+        onFail?: (file: File) => void,
     ): Promise<ProcessedImage[]> {
         const results: ProcessedImage[] = [];
 
@@ -265,6 +263,7 @@ export class ImageProcessor {
                 onProgress?.(i + 1, files.length);
             } catch (error) {
                 console.error(`Помилка обробки ${files[i].name}:`, error);
+                onFail?.(files[i]);
             }
         }
 
