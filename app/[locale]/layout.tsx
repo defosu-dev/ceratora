@@ -3,7 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "../globals.css";
 import { AppProvider } from "./_components/AppProvider";
 import AppShell from "./_components/AppShell";
-import { Locale } from "@/lib/i18n";
+import { notFound } from "next/navigation";
+import { type Locale, LOCALES } from "@/lib/i18n";
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -78,6 +79,10 @@ export const metadata: Metadata = {
     },
 };
 
+export function generateStaticParams() {
+    return LOCALES.map((locale) => ({ locale }));
+}
+
 export default async function RootLayout({
     children,
     params,
@@ -86,6 +91,7 @@ export default async function RootLayout({
     params: Promise<{ locale: string }>;
 }>) {
     const { locale } = await params;
+    if (!LOCALES.includes(locale as Locale)) notFound();
     return (
         <html lang={locale} suppressHydrationWarning>
             <head>
