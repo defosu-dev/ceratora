@@ -140,7 +140,7 @@ export function RegexTool() {
                 ...(isReplace
                     ? [
                           {
-                              id: "replace",
+                              id: "replace" as const,
                               title: t.replace,
                               value: replacement || "–",
                               accent: true,

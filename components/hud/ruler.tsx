@@ -2,8 +2,8 @@ import { cn } from "@/lib/utils";
 
 /** Marks along a side of a picture; `size` is its length on the screen. */
 export function Ruler({ length, size, vertical }: { length: number; size: number; vertical?: boolean }) {
-    // Labels need room: a short ruler has only the ends and the middle.
-    const labelStep = size < 280 ? 12 : 6;
+    // Labels need room: a short ruler has only the middle and the ends, or just the ends.
+    const labelStep = size < 140 ? 24 : size < 280 ? 12 : 6;
     return (
         <div
             aria-hidden

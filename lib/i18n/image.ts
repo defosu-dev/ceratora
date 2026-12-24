@@ -184,6 +184,14 @@ export const imageMessages = defineMessages({
 
     // Names
     names: ["Назви файлів", "File names", "Имена файлов"],
+    newName: ["Назва", "Name", "Имя"],
+    newNamePlaceholder: ["Оригінальні назви", "Original names", "Исходные имена"],
+    newNameOne: ["Порожнє поле залишає оригінальну назву.", "Leave it empty to keep the original name.", "Пустое поле оставляет исходное имя."],
+    newNameMany: [
+        "Файли отримають номери. Щоб назвати лише один, натисніть олівець на його картці.",
+        "Files get numbers. To name just one, use the pencil on its card.",
+        "Файлы получат номера. Чтобы назвать только один, нажмите карандаш на его карточке.",
+    ],
     addToName: ["Додати до кожної назви", "Add to every name", "Добавить к каждому имени"],
     prefix: ["Префікс", "Prefix", "Префикс"],
     suffix: ["Суфікс", "Suffix", "Суффикс"],

@@ -103,7 +103,7 @@ export function ColorTool() {
                 ...(isShades
                     ? [
                           {
-                              id: "variable",
+                              id: "variable" as const,
                               title: t.variable,
                               value: `--${name}-500`,
                               accent: true,

@@ -21,7 +21,7 @@ import { imageMessages } from "@/lib/i18n/image";
 import { shellMessages } from "@/lib/i18n/shell";
 import { CropUtils } from "@/lib/image/geometry";
 import { getUniqueName } from "@/lib/image/names";
-import type { RecipeId } from "@/lib/image/settings";
+import { RECIPES, type RecipeId } from "@/lib/image/settings";
 import {
     type CropAspect,
     editImages,
@@ -45,18 +45,24 @@ import { stripExtension } from "@/lib/image/names";
 import { cn } from "@/lib/utils";
 import * as SliderPrimitive from "@radix-ui/react-slider";
 import {
+    Brush,
     ChevronDown,
     CircleCheck,
+    Crop,
     Download,
     Eye,
     EyeOff,
+    FileImage,
+    FilePen,
     Gem,
     Globe,
+    ImageOff,
     type LucideIcon,
     Redo2,
     RotateCcw,
     Share2,
     SlidersHorizontal,
+    SquareRoundCorner,
     Trash2,
     Undo2,
 } from "lucide-react";
@@ -112,7 +118,7 @@ function RecipeTiles({ disabled, compact }: { disabled?: boolean; compact?: bool
     const t = useText(imageMessages);
     const recipe = useImageStore((state) => state.settings.recipe);
     const tiles: { id: RecipeId; icon: LucideIcon; name: string; hint: string }[] = [
-        { id: "web", icon: Globe, name: t.recipeWeb, hint: "WebP ≤100 KB" },
+        { id: "web", icon: Globe, name: t.recipeWeb, hint: `WebP ≤${RECIPES.web.maxKB} KB` },
         { id: "lossless", icon: Gem, name: t.recipeLossless, hint: "PNG · 100%" },
         { id: "social", icon: Share2, name: t.recipeSocial, hint: "JPEG · 1080" },
         { id: "custom", icon: SlidersHorizontal, name: t.recipeCustom, hint: t.recipeCustomHint },
@@ -170,7 +176,7 @@ function OutputSection() {
     const { images } = getTotals(entries.filter(isIncluded), settings, estimates);
     const missed = images.filter((image) => image?.missedTarget).length;
     const { maxKB } = settings;
-    const limits = [50, 100, 200];
+    const limits = [35, 100, 200];
     return (
         <>
             <div>
@@ -189,7 +195,7 @@ function OutputSection() {
             <Segmented
                 label={t.qualityMode}
                 value={settings.mode}
-                onChange={(mode) => setOutput({ mode, ...(mode === "fit" && maxKB === null && { maxKB: 100 }) })}
+                onChange={(mode) => setOutput({ mode, ...(mode === "fit" && maxKB === null && { maxKB: RECIPES.web.maxKB }) })}
                 options={[
                     { value: "fit", label: t.modeFit },
                     { value: "manual", label: t.modeManual },
@@ -478,6 +484,16 @@ function NamesSection() {
     };
     return (
         <>
+            <div>
+                <Label>{t.newName}</Label>
+                <Field
+                    label={t.newName}
+                    placeholder={all.length === 1 ? stripExtension(entries[0].file.name) : t.newNamePlaceholder}
+                    value={settings.name}
+                    onChange={(e) => setSettings({ name: e.target.value })}
+                />
+                <p className="mt-2 text-xs text-tx-3">{all.length > 1 ? t.newNameMany : t.newNameOne}</p>
+            </div>
             <div>
                 <Label>{t.addToName}</Label>
                 <div className="grid grid-cols-2 gap-2">
@@ -814,15 +830,15 @@ export function SettingsPanel({
         edits.crop && t.cropMark,
         (limit[0] || limit[1]) && `≤${limit[0] ?? "…"}×${limit[1] ?? "…"}`,
     ].filter(Boolean);
-    const renamed = settings.prefix || settings.suffix || settings.tidy || entry?.customName;
+    const renamed = settings.name || settings.prefix || settings.suffix || settings.tidy || entry?.customName;
 
-    const sections: { id: SectionId; title: string; value: string; accent?: boolean; body: React.ReactNode }[] = [
-        { id: "output", title: t.output, value: `${settings.format === "webp" ? "WebP" : settings.format.toUpperCase()} · ${quality}`, accent: true, body: <OutputSection /> },
-        { id: "size", title: t.sizeCrop, value: sizeValue.join(" · ") || t.asOriginal, accent: sizeValue.length > 0, body: <SizeSection /> },
-        { id: "names", title: t.names, value: (renamed && entry && names.get(entry.id)?.full) || t.originalNames, accent: Boolean(renamed), body: <NamesSection /> },
-        { id: "corners", title: t.corners, value: edits.cornerRadius === FULL_RADIUS ? t.full : `${edits.cornerRadius} px`, accent: edits.cornerRadius > 0, body: <CornersSection /> },
-        { id: "background", title: t.background, value: edits.background.removed ? t.removed : t.keep, accent: edits.background.removed, body: <BackgroundSection /> },
-        { id: "drawing", title: t.drawSection, value: edits.strokes.length > 0 ? String(edits.strokes.length) : t.none, accent: edits.strokes.length > 0, body: <DrawingSection /> },
+    const sections: { id: SectionId; icon: LucideIcon; title: string; value: string; accent?: boolean; body: React.ReactNode }[] = [
+        { id: "output", icon: FileImage, title: t.output, value: `${settings.format === "webp" ? "WebP" : settings.format.toUpperCase()} · ${quality}`, accent: true, body: <OutputSection /> },
+        { id: "size", icon: Crop, title: t.sizeCrop, value: sizeValue.join(" · ") || t.asOriginal, accent: sizeValue.length > 0, body: <SizeSection /> },
+        { id: "names", icon: FilePen, title: t.names, value: (renamed && entry && names.get(entry.id)?.full) || t.originalNames, accent: Boolean(renamed), body: <NamesSection /> },
+        { id: "corners", icon: SquareRoundCorner, title: t.corners, value: edits.cornerRadius === FULL_RADIUS ? t.full : `${edits.cornerRadius} px`, accent: edits.cornerRadius > 0, body: <CornersSection /> },
+        { id: "background", icon: ImageOff, title: t.background, value: edits.background.removed ? t.removed : t.keep, accent: edits.background.removed, body: <BackgroundSection /> },
+        { id: "drawing", icon: Brush, title: t.drawSection, value: edits.strokes.length > 0 ? String(edits.strokes.length) : t.none, accent: edits.strokes.length > 0, body: <DrawingSection /> },
     ];
 
     if (view === "focus") {
@@ -830,9 +846,7 @@ export function SettingsPanel({
         return (
             <section lang={locale} className="space-y-4">
                 <h2 className="flex items-center gap-3 text-sm font-medium">
-                    <span className="label text-[0.625rem] text-acc-tx">
-                        0{sections.indexOf(shown) + 1}
-                    </span>
+                    <shown.icon className="size-4 shrink-0 text-acc-tx" />
                     {shown.title}
                 </h2>
                 {shown.body}
@@ -880,13 +894,13 @@ export function SettingsPanel({
                 </div>
             )}
             {view !== "peek" && <div className={cn("mt-3", nothingSelected && "opacity-60")}>
-                {sections.map(({ id, title, value, accent, body }, i) => {
+                {sections.map(({ id, icon, title, value, accent, body }) => {
                     // Everything but the output settings needs an image.
                     const disabled = nothingSelected || (isEmpty && id !== "output");
                     return (
                         <Section
                             key={id}
-                            num={`0${i + 1}`}
+                            icon={icon}
                             title={title}
                             value={nothingSelected ? "–" : value}
                             accent={accent}

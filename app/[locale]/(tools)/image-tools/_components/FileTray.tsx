@@ -86,7 +86,7 @@ function FileCard({ entry, index }: { entry: Entry; index: number }) {
     const change = image ? getChange(entry.file.size, image.blob.size) : 0;
     const shownName =
         result?.name ??
-        (entry.customName || settings.prefix || settings.suffix || settings.tidy
+        (entry.customName || settings.name || settings.prefix || settings.suffix || settings.tidy
             ? name?.full
             : entry.file.name) ??
         entry.file.name;

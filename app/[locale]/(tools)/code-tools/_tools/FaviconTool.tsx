@@ -199,7 +199,7 @@ export function FaviconTool() {
                 ...(isPack
                     ? [
                           {
-                              id: "apps",
+                              id: "apps" as const,
                               title: t.appIcons,
                               value: `${Math.round(padding * 100)}%`,
                               accent: true,
@@ -222,7 +222,7 @@ export function FaviconTool() {
                               ),
                           },
                           {
-                              id: "files",
+                              id: "files" as const,
                               title: t.files,
                               value: files.length > 0 ? plural(locale, files.length, t.fileCount) : undefined,
                               accent: true,

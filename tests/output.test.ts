@@ -10,7 +10,7 @@ const source = (id: string, originalName: string, extra: Partial<NameSource> = {
     ...extra,
 });
 const names = (sources: NameSource[], settings: Partial<NameSettings> = {}) =>
-    [...getOutputNames(sources, { prefix: "", suffix: "", tidy: false, ...settings }, "webp").values()].map(
+    [...getOutputNames(sources, { name: "", prefix: "", suffix: "", tidy: false, ...settings }, "webp").values()].map(
         ({ full }) => full,
     );
 
@@ -23,7 +23,7 @@ describe("output names", () => {
 
     it("marks names that repeat in the same folder", () => {
         const sources = [source("a", "one.png"), source("b", "One.jpg"), source("c", "one.gif", { folder: "sub" })];
-        const result = getOutputNames(sources, { prefix: "", suffix: "", tidy: false }, "webp");
+        const result = getOutputNames(sources, { name: "", prefix: "", suffix: "", tidy: false }, "webp");
         expect(sources.map(({ id }) => result.get(id)?.duplicate)).toEqual([false, true, false]);
     });
 
@@ -31,6 +31,18 @@ describe("output names", () => {
         const taken = ["one.webp", "one-2.webp"];
         expect(getUniqueName("one.webp", (name) => taken.includes(name))).toBe("one-3.webp");
         expect(getUniqueName("two.webp", (name) => taken.includes(name))).toBe("two.webp");
+    });
+
+    it("gives all files one name with numbers", () => {
+        const sources = [
+            source("a", "IMG_1.jpg"),
+            source("b", "IMG_2.jpg", { customName: "cover" }),
+            source("c", "IMG_3.jpg"),
+            source("d", "IMG_4.jpg", { skipped: true }),
+        ];
+        expect(names(sources, { name: "sea" })).toEqual(["sea-1.webp", "cover.webp", "sea-2.webp", "IMG_4.webp"]);
+        expect(names([sources[0]], { name: " sea " })).toEqual(["sea.webp"]);
+        expect(names(Array.from({ length: 10 }, (_, i) => source(`${i}`, "x.png")), { name: "sea" })[0]).toBe("sea-01.webp");
     });
 
     it("prefers a typed name", () => {

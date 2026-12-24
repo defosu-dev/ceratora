@@ -499,7 +499,7 @@ export function Note({
 
 /** Numbered settings section that opens and closes. */
 export function Section({
-    num,
+    icon: Icon,
     title,
     value,
     accent,
@@ -508,7 +508,7 @@ export function Section({
     disabled,
     children,
 }: {
-    num: string;
+    icon: LucideIcon;
     title: string;
     /** Short summary shown while closed. */
     value?: ReactNode;
@@ -530,14 +530,12 @@ export function Section({
                     onClick={onToggle}
                     className="group flex h-[2.625rem] w-full items-center gap-3 text-left disabled:opacity-50"
                 >
-                    <span
+                    <Icon
                         className={cn(
-                            "label w-4.5 shrink-0 text-[0.625rem]",
-                            open ? "text-acc-tx" : "text-tx-3",
+                            "size-4 shrink-0 transition-colors",
+                            open ? "text-acc-tx" : "text-tx-3 group-hover:text-tx",
                         )}
-                    >
-                        {num}
-                    </span>
+                    />
                     <span className="shrink-0 text-sm font-medium text-tx">
                         {title}
                     </span>

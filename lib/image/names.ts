@@ -3,6 +3,8 @@
 import type { ImageFormat } from "./types";
 
 export interface NameSettings {
+    /** Replaces every name, "" keeps the originals. Several files get numbers. */
+    name: string;
     prefix: string;
     suffix: string;
     /** Lowercase, with dashes instead of spaces. */
@@ -16,6 +18,8 @@ export interface NameSource {
     folder: string;
     /** A name typed by the user, without the extension. */
     customName?: string;
+    /** Not processed, so it keeps its own name. */
+    skipped?: boolean;
 }
 
 export interface OutputName {
@@ -57,12 +61,21 @@ export function getOutputNames(
     const names = new Map<string, OutputName>();
     const extension = EXTENSIONS[format];
     const tidy = (text: string) => (settings.tidy ? tidyName(text) : text);
+    const named = settings.name.trim()
+        ? sources.filter(({ customName, skipped }) => !customName && !skipped)
+        : [];
+    // Zeros keep the files in order in a folder: 01, 02 … 10.
+    const digits = String(named.length).length;
+    const getBase = (source: NameSource) => {
+        const index = named.indexOf(source);
+        if (index < 0) return source.customName ?? stripExtension(source.originalName);
+        const name = settings.name.trim();
+        return named.length === 1 ? name : `${name}-${String(index + 1).padStart(digits, "0")}`;
+    };
     for (const source of sources) {
         const prefix = tidy(cleanName(settings.prefix));
         const suffix = tidy(cleanName(settings.suffix));
-        const base = tidy(
-            cleanName(source.customName ?? stripExtension(source.originalName)),
-        );
+        const base = tidy(cleanName(getBase(source)));
         const full = `${prefix}${base}${suffix}.${extension}`;
         const key = `${source.folder}/${full}`.toLowerCase();
         names.set(source.id, {

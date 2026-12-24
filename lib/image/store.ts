@@ -180,6 +180,7 @@ function getNames(entries: Entry[], settings: BatchSettings) {
             originalName: entry.file.name,
             folder: settings.keepFolders ? entry.folder : "",
             customName: entry.customName,
+            skipped: !isIncluded(entry),
         })),
         settings,
         settings.format,
@@ -191,10 +192,12 @@ let settingsLoaded = false;
 export function loadSettings() {
     if (settingsLoaded) return;
     settingsLoaded = true;
-    set({ settings: readSaved(SETTINGS_KEY, DEFAULT_SETTINGS) });
+    const saved = readSaved(SETTINGS_KEY, DEFAULT_SETTINGS);
+    // A recipe's own values may have changed since they were saved.
+    set({ settings: applyRecipe(saved, saved.recipe) });
     imageStore.subscribe(() => {
-        // Prefix and suffix belong to one batch; the rest is a habit.
-        const settings = { ...get().settings, prefix: "", suffix: "" };
+        // Names belong to one batch; the rest is a habit.
+        const settings = { ...get().settings, name: "", prefix: "", suffix: "" };
         if (JSON.stringify(settings) !== lastSaved) {
             lastSaved = JSON.stringify(settings);
             save(SETTINGS_KEY, settings);
@@ -469,7 +472,7 @@ export function startNewBatch() {
         failed: [],
         run: null,
         tool: "preview",
-        settings: { ...state.settings, prefix: "", suffix: "" },
+        settings: { ...state.settings, name: "", prefix: "", suffix: "" },
     }));
     void BackgroundRemover.unload();
 }

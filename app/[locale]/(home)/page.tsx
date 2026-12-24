@@ -45,8 +45,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 /** Sizes that Ceratora gave for the pictures in /home. */
-const EXAMPLE = { name: "sunset.jpg", before: 88_006, after: 52_634 };
-const BATCH = { count: 4, before: 742_025, after: 265_728 };
+const EXAMPLE = { name: "sunset.jpg", before: 88_006, after: 33_894 };
+const BATCH = { count: 4, before: 558_261, after: 120_730 };
 const STYLES = { before: 18017, after: 14514 };
 
 const CONTENT = "mx-auto w-full max-w-310 px-4 lg:px-5";

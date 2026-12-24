@@ -163,7 +163,7 @@ export function CssTool() {
                     ? minifySections
                     : [
                           {
-                              id: "indent",
+                              id: "indent" as const,
                               title: code.indent,
                               value: indentName,
                               accent: true,

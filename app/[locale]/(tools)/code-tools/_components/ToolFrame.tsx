@@ -8,7 +8,35 @@ import { getTool, type ToolId } from "@/lib/code/tools";
 import { LOCALES } from "@/lib/i18n";
 import { codeMessages } from "@/lib/i18n/code";
 import { cn } from "@/lib/utils";
-import { ArrowRight, CircleCheck, type LucideIcon } from "lucide-react";
+import {
+    AppWindow,
+    ArrowRight,
+    Binary,
+    BookMarked,
+    Braces,
+    CircleCheck,
+    Clock,
+    Database,
+    FileDown,
+    Files,
+    Flag,
+    Globe,
+    ImageIcon,
+    Indent,
+    KeyRound,
+    Link2,
+    type LucideIcon,
+    Minimize2,
+    Paintbrush,
+    PaintBucket,
+    Palette,
+    Replace,
+    Ruler,
+    Scale,
+    ShieldCheck,
+    SlidersHorizontal,
+    Sparkles,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useInputHandler } from "./CodeShell";
 import { RecentTray } from "./RecentTray";
@@ -21,8 +49,37 @@ export interface Mode<M extends string> {
     hint: string;
 }
 
+const SECTION_ICONS = {
+    apps: AppWindow,
+    background: PaintBucket,
+    browsers: Globe,
+    clean: Sparkles,
+    color: Palette,
+    colors: Palette,
+    common: BookMarked,
+    compare: Scale,
+    dialect: Database,
+    export: FileDown,
+    files: Files,
+    flags: Flag,
+    hmac: KeyRound,
+    image: ImageIcon,
+    indent: Indent,
+    minify: Minimize2,
+    options: SlidersHorizontal,
+    output: Binary,
+    recolor: Paintbrush,
+    replace: Replace,
+    scope: Link2,
+    size: Ruler,
+    slug: Link2,
+    variable: Braces,
+    verify: ShieldCheck,
+    zone: Clock,
+} satisfies Record<string, LucideIcon>;
+
 export interface FrameSection {
-    id: string;
+    id: keyof typeof SECTION_ICONS;
     title: string;
     /** Shown while the section is closed. */
     value?: string;
@@ -224,10 +281,10 @@ export function ToolFrame<M extends string>({
                     </div>
                     <ModeTiles modes={modes} mode={mode} onMode={onMode} />
                     <div className="lg:mt-3">
-                        {sections.map((section, i) => (
+                        {sections.map((section) => (
                             <Section
                                 key={section.id}
-                                num={`0${i + 1}`}
+                                icon={SECTION_ICONS[section.id]}
                                 title={section.title}
                                 value={section.value}
                                 accent={section.accent}
