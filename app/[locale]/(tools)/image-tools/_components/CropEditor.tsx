@@ -1,12 +1,14 @@
 "use client";
 
-import {
-    type CropHandle,
-    type CropRect,
-    CropUtils,
-} from "@/lib/imageProcessor";
+import { CropUtils } from "@/lib/image/geometry";
+import type { CropHandle, CropRect } from "@/lib/image/types";
 import { cn } from "@/lib/utils";
-import { type KeyboardEvent, type PointerEvent, useRef } from "react";
+import {
+    type KeyboardEvent,
+    type PointerEvent,
+    type ReactNode,
+    useRef,
+} from "react";
 
 const HANDLES: { id: CropHandle; className: string }[] = [
     {
@@ -72,13 +74,12 @@ const getDistance = (points: { x: number; y: number }[]) =>
     Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
 
 /**
- * Canva / WordPress-style crop editor: the whole source image with a
- * draggable crop box, eight resize handles and a rule-of-thirds grid.
+ * The whole image (children) with a draggable crop box, eight resize handles
+ * and a rule-of-thirds grid. Fills its parent.
  * The crop is stored as fractions of the source size (see CropRect).
  */
 export function CropEditor({
-    src,
-    alt,
+    children,
     natural,
     crop,
     aspect,
@@ -87,8 +88,7 @@ export function CropEditor({
     onZoomChange,
     areaLabel,
 }: {
-    src: string;
-    alt: string;
+    children: ReactNode;
     natural: { width: number; height: number };
     crop: CropRect;
     /** Pixel aspect ratio (width / height), or null for a free crop. */
@@ -184,12 +184,14 @@ export function CropEditor({
     };
 
     const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-        const step = e.shiftKey ? 0.1 : 0.01;
+        const pixels = e.shiftKey ? 10 : 1;
+        const stepX = pixels / natural.width;
+        const stepY = pixels / natural.height;
         const deltas: Record<string, [number, number]> = {
-            ArrowLeft: [-step, 0],
-            ArrowRight: [step, 0],
-            ArrowUp: [0, -step],
-            ArrowDown: [0, step],
+            ArrowLeft: [-stepX, 0],
+            ArrowRight: [stepX, 0],
+            ArrowUp: [0, -stepY],
+            ArrowDown: [0, stepY],
         };
         const delta = deltas[e.key];
         if (!delta) return;
@@ -204,26 +206,13 @@ export function CropEditor({
     return (
         <div
             ref={containerRef}
-            className="relative shrink-0 touch-none select-none"
-            style={{
-                width: `calc(min(${natural.width}px, 100%, calc(65vh * ${
-                    natural.width / natural.height
-                })) * ${zoom})`,
-                aspectRatio: `${natural.width} / ${natural.height}`,
-                boxShadow: "0 0 0 1px var(--border)",
-            }}
+            className="absolute inset-0 touch-none select-none"
             onPointerDownCapture={handlePointerDownCapture}
             onPointerMove={handlePointerMove}
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
         >
-            {/*eslint-disable-next-line*/}
-            <img
-                src={src}
-                alt={alt}
-                draggable={false}
-                className="pointer-events-none block h-full w-full"
-            />
+            {children}
 
             {/* Dimmed area outside the crop box */}
             <div
@@ -258,7 +247,7 @@ export function CropEditor({
                 aria-label={areaLabel}
                 onPointerDown={(e) => startDrag(e, "move")}
                 onKeyDown={handleKeyDown}
-                className="absolute cursor-move outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute cursor-move outline-none focus-visible:ring-2 focus-visible:ring-white"
                 style={{
                     left: pct(crop.x),
                     top: pct(crop.y),
@@ -266,7 +255,7 @@ export function CropEditor({
                     height: pct(crop.height),
                 }}
             >
-                <span className="pointer-events-none absolute inset-0 border border-white/90 shadow-[0_0_0_1px_rgb(0_0_0/0.25)]" />
+                <span className="pointer-events-none absolute inset-0 border-2 border-acc" />
                 <span className="pointer-events-none absolute inset-y-0 left-1/3 w-px bg-white/40" />
                 <span className="pointer-events-none absolute inset-y-0 left-2/3 w-px bg-white/40" />
                 <span className="pointer-events-none absolute inset-x-0 top-1/3 h-px bg-white/40" />
@@ -282,7 +271,7 @@ export function CropEditor({
                             handle.className,
                         )}
                     >
-                        <span className="block size-3 rounded-full border border-primary bg-white shadow-sm" />
+                        <span className="block size-2.5 bg-acc" />
                     </span>
                 ))}
             </div>

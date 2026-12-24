@@ -8,12 +8,12 @@ import { type Locale, LOCALES } from "@/lib/i18n";
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
-    subsets: ["latin"],
+    subsets: ["latin", "cyrillic"],
 });
 
 const geistMono = Geist_Mono({
     variable: "--font-geist-mono",
-    subsets: ["latin"],
+    subsets: ["latin", "cyrillic"],
 });
 
 const title = "Ceratora - Image Processing Tools";
@@ -30,8 +30,8 @@ const ogImage = {
 
 export const viewport: Viewport = {
     themeColor: [
-        { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-        { media: "(prefers-color-scheme: dark)", color: "#141919" },
+        { media: "(prefers-color-scheme: light)", color: "#f8f9fb" },
+        { media: "(prefers-color-scheme: dark)", color: "#0f1011" },
     ],
     width: "device-width",
     initialScale: 1,

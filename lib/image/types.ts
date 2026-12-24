@@ -1,0 +1,88 @@
+// lib/image/types.ts
+
+export type ImageFormat = "webp" | "png" | "jpeg";
+
+/** Crop area as fractions (0–1) of the source image size. */
+export interface CropRect {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
+export type CropHandle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+
+export type PaintTool = "brush" | "eraser" | "line";
+
+/** A stroke; points and size are fractions of the source image. */
+export interface PaintStroke {
+    id: string;
+    tool: PaintTool;
+    /** Ignored by the eraser. */
+    color: string;
+    /** Line width as a fraction of the image width. */
+    size: number;
+    points: [number, number][];
+    hidden?: boolean;
+}
+
+export type BackgroundFill =
+    | { kind: "transparent" }
+    | { kind: "color"; color: string }
+    | { kind: "blur" };
+
+export interface BackgroundEdit {
+    removed: boolean;
+    /** How far the cut-out's edge fades, in source pixels. */
+    softness: number;
+    fill: BackgroundFill;
+}
+
+/** Everything that changes the pixels of one image. */
+export interface RenderOptions {
+    crop: CropRect | null;
+    cornerRadius: number;
+    strokes: PaintStroke[];
+    background: BackgroundEdit;
+    maxWidth: number | null;
+    maxHeight: number | null;
+    /** Colour under transparent areas, for formats without transparency. */
+    matte: string | null;
+}
+
+export interface EncodeOptions {
+    format: ImageFormat;
+    /** 1–100. For PNG, 100 is lossless and less means fewer colours. */
+    quality: number;
+    /** Look for the best quality that fits. Overrides `quality`. */
+    maxBytes: number | null;
+}
+
+export interface EncodedImage {
+    blob: Blob;
+    width: number;
+    height: number;
+    format: ImageFormat;
+    /** The quality used; 100 for lossless PNG. */
+    quality: number;
+    /** The file is larger than `maxBytes` even at the lowest quality. */
+    missedTarget: boolean;
+}
+
+export type EncodeStage = "read" | "resize" | "compress";
+
+export type WorkerRequest = {
+    id: number;
+    source: Blob;
+    /** The source with its background made transparent. */
+    cutout: Blob | null;
+    /** Same key: the same source and render options. */
+    renderKey: string;
+    render: RenderOptions;
+    encode: EncodeOptions;
+};
+
+export type WorkerResponse =
+    | { type: "progress"; id: number; stage: EncodeStage; quality?: number }
+    | { type: "done"; id: number; result: EncodedImage }
+    | { type: "error"; id: number; message: string };

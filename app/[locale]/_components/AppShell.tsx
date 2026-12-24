@@ -1,500 +1,369 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import {
-    Code2,
-    Download,
-    Globe,
-    Home,
-    Image as ImageIcon,
-    Menu,
-    Moon,
-    PanelLeftClose,
-    PanelLeftOpen,
-    RefreshCw,
-    Sun,
-    WifiOff,
-    X,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { HudButton, IconButton, Kbd, Segmented, Tag } from "@/components/hud";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { formatBytes } from "@/lib/files";
+import { format, LOCALE_NAMES, LOCALES, plural } from "@/lib/i18n";
+import { shellMessages } from "@/lib/i18n/shell";
+import { useBatchStatus } from "@/lib/image/store";
+import { cn } from "@/lib/utils";
+import {
+    Code2,
+    Download,
+    Globe,
+    Image as ImageIcon,
+    Info,
+    Layers,
+    Menu,
+    Moon,
+    RefreshCw,
+    Sun,
+    WifiOff,
+    X,
+} from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { useAppProvider } from "./AppProvider";
 import { usePwa } from "./PwaProvider";
-import { Locale, LOCALES, useTranslation } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { ToolSearch } from "./ToolSearch";
+import { useText } from "./useText";
 
-interface NavItem {
-    href: string;
-    label: string;
-    icon: typeof Home;
-    soon?: boolean;
-}
-
-const SIDEBAR_STORAGE_KEY = "ceratora-sidebar-collapsed";
-const sidebarListeners = new Set<() => void>();
-
-function subscribeSidebar(listener: () => void) {
-    sidebarListeners.add(listener);
-    return () => {
-        sidebarListeners.delete(listener);
-    };
-}
-
-function getSidebarSnapshot() {
-    try {
-        return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
-    } catch {
-        return false;
-    }
-}
-
-function getSidebarServerSnapshot() {
-    return false;
-}
-
-function setSidebarCollapsed(value: boolean) {
-    try {
-        localStorage.setItem(SIDEBAR_STORAGE_KEY, value ? "1" : "0");
-    } catch {
-        // ignore (e.g. storage disabled)
-    }
-    sidebarListeners.forEach((listener) => listener());
-}
-
-export default function AppShell({ children }: { children: React.ReactNode }) {
-    const { locale, theme, toggleTheme, setLocale } = useAppProvider();
-    const {
-        isOnline,
-        canInstall,
-        updateAvailable,
-        promptInstall,
-        applyUpdate,
-    } = usePwa();
-    const t = useTranslation(locale);
-    const pathname = usePathname();
-    const [menuOpen, setMenuOpen] = useState(false);
-    const collapsed = useSyncExternalStore(
-        subscribeSidebar,
-        getSidebarSnapshot,
-        getSidebarServerSnapshot,
-    );
-
-    const mounted = useSyncExternalStore(
+const useMounted = () =>
+    useSyncExternalStore(
         () => () => {},
         () => true,
         () => false,
     );
 
+function BatchChip() {
+    const { locale } = useAppProvider();
+    const t = useText(shellMessages);
+    const { count, bytes, progress } = useBatchStatus();
+    return (
+        <Link
+            href={`/${locale}/image-tools`}
+            className="flex h-7 w-67 items-center gap-2 border border-line-2 bg-card px-2.5 transition-colors hover:border-line-3"
+        >
+            <Layers className="size-3.5 text-tx-3" />
+            <span className="label text-[0.625rem] text-tx-3">{t.batch}</span>
+            <span className="truncate font-mono text-xs">
+                {progress !== null
+                    ? format(t.working, { p: Math.round(progress * 100) })
+                    : count > 0
+                      ? `${plural(locale, count, t.files)} · ${formatBytes(bytes)}`
+                      : t.noFiles}
+            </span>
+            <i
+                className={cn(
+                    "ml-auto size-1.5 shrink-0 rounded-full",
+                    progress !== null
+                        ? "animate-node bg-acc"
+                        : count > 0
+                          ? "bg-ok"
+                          : "bg-line-3",
+                )}
+            />
+        </Link>
+    );
+}
+
+function PwaActions({ stacked }: { stacked?: boolean }) {
+    const t = useText(shellMessages);
+    const mounted = useMounted();
+    const { isOnline, canInstall, updateAvailable, promptInstall, applyUpdate } =
+        usePwa();
+    if (!mounted) return null;
+    return (
+        <>
+            {!isOnline && (
+                <Tag tone="acc" className={cn(stacked && "h-8 justify-center")}>
+                    <WifiOff className="size-3" />
+                    {t.offline}
+                </Tag>
+            )}
+            {updateAvailable && (
+                <HudButton size="sm" icon={RefreshCw} onClick={applyUpdate} title={t.updateAvailable}>
+                    {t.updateAction}
+                </HudButton>
+            )}
+            {canInstall &&
+                (stacked ? (
+                    <HudButton size="sm" icon={Download} onClick={() => void promptInstall()}>
+                        {t.install}
+                    </HudButton>
+                ) : (
+                    <IconButton
+                        icon={Download}
+                        label={t.install}
+                        onClick={() => void promptInstall()}
+                    />
+                ))}
+        </>
+    );
+}
+
+function ShortcutList() {
+    const t = useText(shellMessages);
+    const rows: [string, string[]][] = [
+        [t.scPreview, ["V"]],
+        [t.scCrop, ["C"]],
+        [t.scCompare, ["X"]],
+        [t.scDraw, ["B", "E", "L"]],
+        [t.scHold, [t.space]],
+        [t.scUndo, ["Ctrl Z", "Ctrl ⇧ Z"]],
+        [t.scRename, ["F2"]],
+        [t.scPaste, ["Ctrl V"]],
+        [t.scTools, ["Ctrl K"]],
+    ];
+    return (
+        <dl className="space-y-1.5">
+            {rows.map(([label, keys]) => (
+                <div key={label} className="flex items-center justify-between gap-4">
+                    <dt className="text-xs text-tx-2">{label}</dt>
+                    <dd className="flex gap-1">
+                        {keys.map((key) => (
+                            <Kbd key={key}>{key}</Kbd>
+                        ))}
+                    </dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
+function Credit() {
+    const t = useText(shellMessages);
+    return (
+        <p className="text-xs text-tx-3">
+            {t.developedBy}{" "}
+            <a
+                href="https://github.com/defosu-dev"
+                target="_blank"
+                rel="noreferrer"
+                className="text-tx-2 underline underline-offset-2 hover:text-tx"
+            >
+                defosu-dev
+            </a>
+        </p>
+    );
+}
+
+function MobileMenu({ onClose }: { onClose: () => void }) {
+    const { locale, theme, setLocale, toggleTheme } = useAppProvider();
+    const t = useText(shellMessages);
     useEffect(() => {
-        if (!menuOpen) return;
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") setMenuOpen(false);
+            if (e.key === "Escape") onClose();
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [menuOpen]);
-
-    const navItems: NavItem[] = [
-        { href: `/${locale}`, label: t.header.home, icon: Home },
-        {
-            href: `/${locale}/image-tools`,
-            label: t.header.imageTools,
-            icon: ImageIcon,
-        },
-        {
-            href: `/${locale}/code-tools`,
-            label: t.header.codeTools,
-            icon: Code2,
-            soon: true,
-        },
-    ];
-
-    const isActive = (href: string) =>
-        href === `/${locale}` ? pathname === href : pathname.startsWith(href);
-
-    const activeLabel =
-        navItems.find((item) => !item.soon && isActive(item.href))?.label ?? "";
-
-    const themeIcon = mounted ? (
-        theme === "light" ? (
-            <Moon className="h-4 w-4" />
-        ) : (
-            <Sun className="h-4 w-4" />
-        )
-    ) : (
-        <span className="h-4 w-4" />
-    );
-
-    const renderSidebar = (
-        isCollapsed: boolean,
-        onNavigate?: () => void,
-    ) => (
-        <div className="flex h-full flex-col">
+    }, [onClose]);
+    return (
+        <div className="fixed inset-x-0 top-14 bottom-0 z-40 lg:hidden">
+            <button
+                type="button"
+                aria-label={t.close}
+                onClick={onClose}
+                className="absolute inset-0 animate-fade bg-black/50"
+            />
             <div
-                className={cn(
-                    "flex h-14 shrink-0 items-center border-b",
-                    isCollapsed ? "justify-center px-2" : "px-5",
-                )}
+                role="dialog"
+                aria-modal="true"
+                aria-label={t.menu}
+                className="relative max-h-full animate-fade space-y-5 overflow-y-auto border-b border-line bg-panel p-4"
             >
+                <ToolSearch withImages onPick={onClose} className="[&_label]:h-10" />
+                <div>
+                    <p className="label mb-2 text-tx-3">{t.language}</p>
+                    <Segmented
+                        label={t.language}
+                        value={locale}
+                        onChange={(next) => {
+                            onClose();
+                            setLocale(next);
+                        }}
+                        options={LOCALES.map((value) => ({
+                            value,
+                            label: LOCALE_NAMES[value],
+                        }))}
+                        className="[&_button]:h-10"
+                    />
+                </div>
+                <div>
+                    <p className="label mb-2 text-tx-3">{t.theme}</p>
+                    <Segmented
+                        label={t.theme}
+                        value={theme}
+                        onChange={(next) => next !== theme && toggleTheme()}
+                        options={[
+                            { value: "light", label: t.themeLight },
+                            { value: "dark", label: t.themeDark },
+                        ]}
+                        className="[&_button]:h-10"
+                    />
+                </div>
+                <div className="flex flex-col gap-2 empty:hidden">
+                    <PwaActions stacked />
+                </div>
+                <div className="flex items-center justify-between border-t border-line pt-4">
+                    <Link
+                        href={`/${locale}`}
+                        onClick={onClose}
+                        className="text-sm underline underline-offset-4"
+                    >
+                        {t.home}
+                    </Link>
+                    <Credit />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default function AppShell({ children }: { children: ReactNode }) {
+    const { locale, theme, toggleTheme, setLocale } = useAppProvider();
+    const t = useText(shellMessages);
+    const pathname = usePathname();
+    const mounted = useMounted();
+    const [menuOpen, setMenuOpen] = useState(false);
+
+    const tabs = [
+        { num: "01", href: `/${locale}/image-tools`, label: t.images, icon: ImageIcon },
+        { num: "02", href: `/${locale}/code-tools`, label: t.code, icon: Code2 },
+    ];
+    const isImages = pathname.startsWith(tabs[0].href);
+    const isCode = pathname.startsWith(tabs[1].href);
+    const isTool = isImages || isCode;
+
+    return (
+        <div className="flex h-dvh w-full flex-col overflow-hidden bg-bg">
+            <a
+                href="#content"
+                className="label absolute top-2 left-2 z-60 -translate-y-16 bg-act px-3 py-2 text-on-act focus:translate-y-0"
+            >
+                {t.skip}
+            </a>
+            <header className="relative z-50 flex h-14 shrink-0 items-center border-b border-line bg-bg pl-3 lg:pl-5">
                 <Link
                     href={`/${locale}`}
-                    onClick={onNavigate}
-                    title="Ceratora"
-                    className={cn(
-                        "flex items-center gap-2.5 transition-opacity hover:opacity-80",
-                        isCollapsed && "justify-center",
-                    )}
+                    aria-label={`Ceratora, ${t.home}`}
+                    className="flex items-center gap-2.5 pr-3 lg:w-41.5 lg:border-r lg:border-line-2 lg:pr-0"
                 >
                     <Image
                         src="/logo.svg"
                         unoptimized
-                        alt="Ceratora"
-                        width={28}
-                        height={28}
-                        className="shrink-0 rounded-md shadow-sm"
+                        alt=""
+                        width={32}
+                        height={32}
+                        className="shrink-0 rounded-md"
                         priority
                     />
-                    {!isCollapsed && (
-                        <span className="font-bold tracking-tight text-lg">
-                            Ceratora
-                        </span>
-                    )}
+                    <span className="hidden text-[1.0625rem] font-semibold tracking-tight lg:inline">
+                        Ceratora
+                    </span>
                 </Link>
-            </div>
-
-            <nav
-                className={cn(
-                    "flex flex-col gap-1 p-2",
-                    isCollapsed && "items-stretch",
-                )}
-            >
-                {navItems.map((item) => {
-                    if (item.soon) {
+                <nav className="flex h-full lg:ml-3.5">
+                    {tabs.map((tab) => {
+                        const active = pathname.startsWith(tab.href);
                         return (
-                            <div
-                                key={item.href}
-                                title={item.label}
+                            <Link
+                                key={tab.href}
+                                href={tab.href}
+                                aria-current={active ? "page" : undefined}
                                 className={cn(
-                                    "flex cursor-not-allowed items-center gap-3 rounded-md text-sm font-medium text-muted-foreground/60",
-                                    isCollapsed
-                                        ? "justify-center p-2"
-                                        : "px-3 py-2",
+                                    "relative flex h-full items-center gap-2 px-2.5 text-sm transition-colors sm:gap-2.5 sm:px-3.5",
+                                    active
+                                        ? "bg-raise font-medium text-tx"
+                                        : "text-tx-2 hover:text-tx",
                                 )}
                             >
-                                <item.icon className="h-4 w-4 shrink-0" />
-                                {!isCollapsed && (
-                                    <>
-                                        {item.label}
-                                        <span className="ml-auto rounded-full border px-1.5 py-0.5 text-[10px] uppercase tracking-wide">
-                                            {t.home.soon}
-                                        </span>
-                                    </>
-                                )}
-                            </div>
-                        );
-                    }
-                    const active = isActive(item.href);
-                    return (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            title={item.label}
-                            aria-label={item.label}
-                            aria-current={active ? "page" : undefined}
-                            onClick={onNavigate}
-                            className={cn(
-                                "flex items-center gap-3 rounded-md text-sm font-medium transition-colors",
-                                isCollapsed
-                                    ? "justify-center p-2"
-                                    : "px-3 py-2",
-                                active
-                                    ? "bg-accent text-accent-foreground"
-                                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-                            )}
-                        >
-                            <item.icon className="h-4 w-4 shrink-0" />
-                            {!isCollapsed && item.label}
-                        </Link>
-                    );
-                })}
-            </nav>
-
-            <div
-                className={cn(
-                    "mt-auto flex flex-col gap-3 border-t",
-                    isCollapsed
-                        ? "items-center p-2"
-                        : "items-stretch p-3",
-                )}
-            >
-                {mounted && (!isOnline || canInstall || updateAvailable) && (
-                    <div
-                        className={cn(
-                            "flex flex-col gap-1.5",
-                            isCollapsed && "items-center",
-                        )}
-                    >
-                        {!isOnline && (
-                            <div
-                                title={t.pwa.offline}
-                                className={cn(
-                                    "flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 text-xs font-medium text-amber-600 dark:text-amber-400",
-                                    isCollapsed
-                                        ? "justify-center p-2"
-                                        : "px-2.5 py-1.5",
-                                )}
-                            >
-                                <WifiOff className="h-3.5 w-3.5 shrink-0" />
-                                {!isCollapsed && <span>{t.pwa.offline}</span>}
-                            </div>
-                        )}
-                        {updateAvailable && (
-                            <Button
-                                variant="secondary"
-                                size={isCollapsed ? "icon-sm" : "sm"}
-                                onClick={applyUpdate}
-                                title={t.pwa.updateAvailable}
-                                aria-label={t.pwa.updateAction}
-                                className={cn(
-                                    "gap-2",
-                                    !isCollapsed && "w-full justify-start",
-                                )}
-                            >
-                                <RefreshCw className="h-4 w-4 shrink-0" />
-                                {!isCollapsed && (
-                                    <span className="truncate">
-                                        {t.pwa.updateAction}
-                                    </span>
-                                )}
-                            </Button>
-                        )}
-                        {canInstall && (
-                            <Button
-                                variant="outline"
-                                size={isCollapsed ? "icon-sm" : "sm"}
-                                onClick={() => void promptInstall()}
-                                title={t.pwa.install}
-                                aria-label={t.pwa.install}
-                                className={cn(
-                                    "gap-2",
-                                    !isCollapsed && "w-full justify-start",
-                                )}
-                            >
-                                <Download className="h-4 w-4 shrink-0" />
-                                {!isCollapsed && (
-                                    <span className="truncate">
-                                        {t.pwa.install}
-                                    </span>
-                                )}
-                            </Button>
-                        )}
-                    </div>
-                )}
-
-                <div
-                    className={cn(
-                        "flex items-center gap-2",
-                        isCollapsed && "flex-col",
-                    )}
-                >
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                variant="ghost"
-                                size={isCollapsed ? "icon-sm" : "sm"}
-                                className="gap-2"
-                                aria-label="Change language"
-                            >
-                                <Globe className="h-4 w-4" />
-                                {!isCollapsed && (
-                                    <span className="uppercase">{locale}</span>
-                                )}
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start">
-                            {LOCALES.map((loc: Locale) => (
-                                <DropdownMenuItem
-                                    key={loc}
-                                    onClick={() => setLocale(loc)}
+                                <span
+                                    className={cn(
+                                        "label hidden text-[0.625rem] xs:inline",
+                                        active ? "text-acc-tx" : "text-tx-3",
+                                    )}
                                 >
-                                    {loc === "uk" && "🇺🇦 Українська"}
-                                    {loc === "en" && "🇬🇧 English"}
-                                    {loc === "ru" && "🇷🇺 Русский"}
+                                    {tab.num}
+                                </span>
+                                <tab.icon className="size-4" />
+                                {tab.label}
+                                {active && (
+                                    <i className="absolute inset-x-0 -bottom-px h-0.5 bg-acc" />
+                                )}
+                            </Link>
+                        );
+                    })}
+                </nav>
+                <div className="ml-3.5 hidden lg:block">
+                    {isCode || !isTool ? (
+                        <ToolSearch shortcut withImages={!isTool} className="w-67" />
+                    ) : (
+                        <BatchChip />
+                    )}
+                </div>
+                <div className="ml-auto hidden items-center gap-2 pr-5 lg:flex">
+                    <PwaActions />
+                    <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                type="button"
+                                aria-label={t.language}
+                                className="label flex h-8 items-center gap-1.5 border border-line-2 px-2 transition-colors hover:border-line-3"
+                            >
+                                <Globe className="size-4 text-tx-2" />
+                                {locale}
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            {LOCALES.map((value) => (
+                                <DropdownMenuItem
+                                    key={value}
+                                    onClick={() => setLocale(value)}
+                                    className={cn(value === locale && "text-acc-tx")}
+                                >
+                                    {LOCALE_NAMES[value]}
                                 </DropdownMenuItem>
                             ))}
                         </DropdownMenuContent>
                     </DropdownMenu>
-
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
+                    <IconButton
+                        icon={mounted && theme === "light" ? Moon : Sun}
+                        label={t.toggleTheme}
                         onClick={toggleTheme}
-                        aria-label="Toggle theme"
-                    >
-                        {themeIcon}
-                    </Button>
-                </div>
-
-                {!isCollapsed && (
-                    <p className="px-1 text-[11px] text-muted-foreground">
-                        {t.footer.developedBy} defosu-dev
-                    </p>
-                )}
-            </div>
-        </div>
-    );
-
-    return (
-        <div className="flex h-dvh w-full overflow-hidden bg-background">
-            <aside
-                className={cn(
-                    "hidden shrink-0 border-r bg-card transition-[width] duration-200 lg:block",
-                    collapsed ? "w-16" : "w-64",
-                )}
-            >
-                {renderSidebar(collapsed)}
-            </aside>
-
-            {menuOpen && (
-                <div
-                    className="fixed inset-0 z-60 lg:hidden"
-                    role="dialog"
-                    aria-modal="true"
-                >
-                    <div
-                        className="absolute inset-0 bg-black/50"
-                        onClick={() => setMenuOpen(false)}
                     />
-                    <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r bg-card shadow-xl">
-                        <button
-                            type="button"
-                            onClick={() => setMenuOpen(false)}
-                            aria-label="Close menu"
-                            className="absolute top-3.5 right-3 flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                        >
-                            <X className="h-4 w-4" />
-                        </button>
-                        {renderSidebar(false, () => setMenuOpen(false))}
-                    </div>
+                    <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger asChild>
+                            <IconButton icon={Info} label={t.info} />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-80 space-y-3 p-4">
+                            <p className="label text-tx-3">{t.shortcuts}</p>
+                            <ShortcutList />
+                            <div className="border-t border-line pt-3">
+                                <Credit />
+                            </div>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
-            )}
-
-            <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur lg:gap-3 lg:px-6">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="lg:hidden"
-                        onClick={() => setMenuOpen(true)}
-                        aria-label="Open menu"
-                    >
-                        <Menu className="h-5 w-5" />
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="hidden lg:inline-flex"
-                        onClick={() => setSidebarCollapsed(!collapsed)}
-                        aria-label={t.header.toggleSidebar}
-                        title={t.header.toggleSidebar}
-                    >
-                        {collapsed ? (
-                            <PanelLeftOpen className="h-5 w-5" />
-                        ) : (
-                            <PanelLeftClose className="h-5 w-5" />
-                        )}
-                    </Button>
-                    <span className="flex items-center gap-2 truncate text-sm font-semibold">
-                        <Image
-                            src="/logo.svg"
-                            unoptimized
-                            alt="Ceratora"
-                            width={22}
-                            height={22}
-                            className="shrink-0 rounded lg:hidden"
-                        />
-                        <span className="truncate">{activeLabel || "Ceratora"}</span>
-                    </span>
-                    <div className="ml-auto flex items-center gap-1 lg:hidden">
-                        {mounted && !isOnline && (
-                            <span
-                                title={t.pwa.offline}
-                                className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-amber-600 dark:text-amber-400"
-                            >
-                                <WifiOff className="h-3 w-3" />
-                                <span className="hidden sm:inline">
-                                    {t.pwa.offline}
-                                </span>
-                            </span>
-                        )}
-                        {mounted && updateAvailable && (
-                            <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={applyUpdate}
-                                aria-label={t.pwa.updateAction}
-                                title={t.pwa.updateAvailable}
-                            >
-                                <RefreshCw className="h-4 w-4" />
-                            </Button>
-                        )}
-                        {mounted && canInstall && (
-                            <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => void promptInstall()}
-                                aria-label={t.pwa.install}
-                                title={t.pwa.install}
-                            >
-                                <Download className="h-4 w-4" />
-                            </Button>
-                        )}
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    aria-label="Change language"
-                                >
-                                    <Globe className="h-4 w-4" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                {LOCALES.map((loc: Locale) => (
-                                    <DropdownMenuItem
-                                        key={loc}
-                                        onClick={() => setLocale(loc)}
-                                    >
-                                        {loc === "uk" && "🇺🇦 Українська"}
-                                        {loc === "en" && "🇬🇧 English"}
-                                        {loc === "ru" && "🇷🇺 Русский"}
-                                    </DropdownMenuItem>
-                                ))}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                        <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={toggleTheme}
-                            aria-label="Toggle theme"
-                        >
-                            {themeIcon}
-                        </Button>
-                    </div>
-                </header>
-
-                <div className="relative min-h-0 flex-1 overflow-hidden">
-                    {children}
+                <div className="ml-auto pr-3 lg:hidden">
+                    <IconButton
+                        icon={menuOpen ? X : Menu}
+                        label={menuOpen ? t.close : t.menu}
+                        aria-expanded={menuOpen}
+                        onClick={() => setMenuOpen((open) => !open)}
+                    />
                 </div>
-            </div>
+            </header>
+            {menuOpen && <MobileMenu onClose={() => setMenuOpen(false)} />}
+            <main id="content" className="relative min-h-0 flex-1 overflow-hidden">
+                {children}
+            </main>
         </div>
     );
 }

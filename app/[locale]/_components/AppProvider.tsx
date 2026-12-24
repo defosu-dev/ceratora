@@ -9,7 +9,7 @@ import React, {
     ReactNode,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Locale, LOCALES } from "@/lib/i18n";
+import { DEFAULT_LOCALE, type Locale, LOCALES } from "@/lib/i18n";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { PwaProvider } from "./PwaProvider";
@@ -63,7 +63,7 @@ function getThemeServerSnapshot(): Theme {
 
 function applyTheme(theme: Theme) {
     document.documentElement.classList.toggle("dark", theme === "dark");
-    const color = theme === "dark" ? "#141919" : "#ffffff";
+    const color = theme === "dark" ? "#0f1011" : "#f8f9fb";
     document
         .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
         .forEach((meta) => {
@@ -106,7 +106,7 @@ export const AppProvider = ({
             ? initialLocale
             : segment && LOCALES.includes(segment as Locale)
               ? (segment as Locale)
-              : "en";
+              : DEFAULT_LOCALE;
 
     const theme = useSyncExternalStore(
         subscribeTheme,
@@ -138,7 +138,10 @@ export const AppProvider = ({
     return (
         <AppContext.Provider value={{ locale, theme, setLocale, toggleTheme }}>
             <ToastContainer
-                position="top-right"
+                position="bottom-left"
+                className="!w-auto max-w-sm"
+                toastClassName="!min-h-0 !rounded-sm !border !border-line-2 !bg-card !p-3 !font-sans !text-sm !text-tx !shadow-float"
+                hideProgressBar
                 autoClose={3000}
                 newestOnTop
                 closeOnClick

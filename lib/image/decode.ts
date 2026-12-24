@@ -51,3 +51,34 @@ async function rasterizeSvg(blob: Blob): Promise<Blob> {
 export async function toBitmapSource(blob: Blob): Promise<Blob> {
     return isSvg(blob) ? rasterizeSvg(blob) : blob;
 }
+
+const sources = new WeakMap<Blob, Promise<Blob>>();
+
+/** Like toBitmapSource, but converts each file only once. */
+export function getBitmapSource(file: Blob): Promise<Blob> {
+    let source = sources.get(file);
+    if (!source) {
+        source = toBitmapSource(file);
+        sources.set(file, source);
+        source.catch(() => sources.delete(file));
+    }
+    return source;
+}
+
+const THUMB_SIDE = 240;
+
+/** Size and a small picture for the file card. Throws if unreadable. */
+export async function inspectImage(file: File) {
+    const bitmap = await createImageBitmap(await getBitmapSource(file));
+    const { width, height } = bitmap;
+    const scale = Math.min(1, THUMB_SIDE / Math.min(width, height));
+    const canvas = new OffscreenCanvas(
+        Math.max(1, Math.round(width * scale)),
+        Math.max(1, Math.round(height * scale)),
+    );
+    const ctx = canvas.getContext("2d")!;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return { width, height, thumb: await canvas.convertToBlob() };
+}

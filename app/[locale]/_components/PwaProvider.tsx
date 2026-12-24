@@ -11,8 +11,8 @@ import React, {
     type ReactNode,
 } from "react";
 import { toast } from "react-toastify";
-import { useTranslation } from "@/lib/i18n";
-import { useAppProvider } from "./AppProvider";
+import { shellMessages } from "@/lib/i18n/shell";
+import { useText } from "./useText";
 
 interface BeforeInstallPromptEvent extends Event {
     readonly platforms: string[];
@@ -92,8 +92,7 @@ function getIosServerSnapshot() {
 }
 
 export function PwaProvider({ children }: { children: ReactNode }) {
-    const { locale } = useAppProvider();
-    const t = useTranslation(locale);
+    const t = useText(shellMessages);
 
     const isOnline = useSyncExternalStore(
         subscribeOnline,
@@ -131,16 +130,16 @@ export function PwaProvider({ children }: { children: ReactNode }) {
 
         toast.info(
             <div className="flex items-center justify-between gap-3">
-                <span className="text-sm">{t.pwa.updateAvailable}</span>
+                <span className="text-sm">{t.updateAvailable}</span>
                 <button
                     type="button"
                     onClick={() => {
                         waitingWorker.postMessage({ type: "SKIP_WAITING" });
                         toast.dismiss("pwa-update");
                     }}
-                    className="shrink-0 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                    className="label shrink-0 bg-act px-2.5 py-1 text-on-act"
                 >
-                    {t.pwa.updateAction}
+                    {t.updateAction}
                 </button>
             </div>,
             {
@@ -149,7 +148,7 @@ export function PwaProvider({ children }: { children: ReactNode }) {
                 closeOnClick: false,
             },
         );
-    }, [waitingWorker, t.pwa.updateAvailable, t.pwa.updateAction]);
+    }, [waitingWorker, t.updateAvailable, t.updateAction]);
 
     useEffect(() => {
         const onBeforeInstallPrompt = (e: Event) => {
@@ -176,9 +175,12 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (!("serviceWorker" in navigator)) return;
 
+        // The very first worker also takes control of the page. Reloading then
+        // would throw away files the user has just added.
+        const isUpdate = Boolean(navigator.serviceWorker.controller);
         let refreshing = false;
         const onControllerChange = () => {
-            if (refreshing) return;
+            if (refreshing || !isUpdate) return;
             refreshing = true;
             window.location.reload();
         };
@@ -235,12 +237,12 @@ export function PwaProvider({ children }: { children: ReactNode }) {
         }
 
         if (isIos && !isInstalled) {
-            toast.info(t.pwa.installIosHint, {
+            toast.info(t.installIosHint, {
                 toastId: "pwa-ios-install",
                 autoClose: 6000,
             });
         }
-    }, [deferredPrompt, isIos, isInstalled, t.pwa.installIosHint]);
+    }, [deferredPrompt, isIos, isInstalled, t.installIosHint]);
 
     const canInstall =
         !isInstalled && (deferredPrompt !== null || isIos);
