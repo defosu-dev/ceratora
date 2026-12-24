@@ -420,32 +420,32 @@ export default async function HomePage({ params }: PageProps) {
 
             <Section num="05" name={t.compare} right={t.compareCount} title={t.compareTitle} intro={t.compareIntro}>
                 <div className="mt-9 overflow-x-auto rounded-md border border-line-2 lg:mt-12">
-                    <table className="w-full min-w-150 text-left text-sm">
+                    <table className="w-full table-fixed text-left text-sm">
                         <thead>
                             <tr className="h-13">
-                                <th className="label px-5 text-[0.625rem] font-semibold text-tx-3">{t.feature}</th>
-                                <th className="relative bg-card px-5 font-bold">
-                                    <span className="flex items-center gap-2.5">
+                                <th className="label w-[36%] px-2.5 text-[0.625rem] font-semibold text-tx-3 sm:px-5">{t.feature}</th>
+                                <th className="relative w-[36%] bg-card px-2.5 font-bold sm:px-5">
+                                    <span className="flex items-center gap-1.5 sm:gap-2.5">
                                         <Image src="/logo.svg" alt="" width={24} height={24} unoptimized className="rounded-sm" />
                                         Ceratora
                                     </span>
                                 </th>
-                                <th className="label px-5 text-[0.625rem] font-semibold text-tx-3">{t.server}</th>
+                                <th className="label px-2.5 text-[0.625rem] font-semibold text-tx-3 sm:px-5">{t.server}</th>
                             </tr>
                         </thead>
                         <tbody>
                             {COMPARISON.map(([feature, own, other]) => (
                                 <tr key={feature[1]} className="h-13 border-t border-line">
-                                    <th className="px-5 font-medium">{feature[language]}</th>
-                                    <td className="bg-card px-5 font-medium">
-                                        <span className="flex items-center gap-2.5">
+                                    <th className="px-2.5 py-2 text-xs font-medium sm:px-5 sm:text-sm">{feature[language]}</th>
+                                    <td className="bg-card px-2.5 py-2 text-xs font-medium sm:px-5 sm:text-sm">
+                                        <span className="flex items-center gap-1.5 sm:gap-2.5">
                                             <Check className="size-4 shrink-0 text-ok" strokeWidth={2.5} />
                                             {own[language]}
                                         </span>
                                     </td>
-                                    <td className="px-5 text-[0.8125rem] text-tx-3">
-                                        <span className="flex items-center gap-2.5">
-                                            <Minus className="size-4 shrink-0" />
+                                    <td className="px-2.5 py-2 text-xs text-tx-3 sm:px-5 sm:text-[0.8125rem]">
+                                        <span className="flex items-center gap-1.5 sm:gap-2.5">
+                                            <Minus className="hidden size-4 shrink-0 sm:block" />
                                             {other[language]}
                                         </span>
                                     </td>

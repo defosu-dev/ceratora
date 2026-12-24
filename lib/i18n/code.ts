@@ -311,7 +311,7 @@ export const regexToolMessages = defineMessages({
 });
 
 export const diffMessages = defineMessages({
-    split: ["Поруч", "Side by side", "Рядом"],
+    split: ["Поруч", "Side", "Рядом"],
     splitHint: ["дві колонки", "two columns", "две колонки"],
     inline: ["Разом", "Inline", "Вместе"],
     inlineHint: ["одна колонка", "one column", "одна колонка"],
@@ -486,7 +486,7 @@ export const timeMessages = defineMessages({
     unitFound: ["Прочитано як {unit}", "Read as {unit}", "Прочитано как {unit}"],
     unitDate: ["дату", "a date", "дату"],
     results: ["Усі формати", "All formats", "Все форматы"],
-    copyUnix: ["Копіювати Unix-час", "Copy Unix time", "Копировать Unix-время"],
+    copyUnix: ["Копіювати Unix", "Copy Unix time", "Копировать Unix"],
     copyIso: ["Копіювати ISO", "Copy ISO", "Копировать ISO"],
     useNow: ["Узяти поточний час", "Use the current time", "Взять текущее время"],
     moment: ["Момент", "Moment", "Момент"],
