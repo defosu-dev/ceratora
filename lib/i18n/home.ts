@@ -64,7 +64,6 @@ export const homeMessages = defineMessages({
     check1: ["Відкрийте зображення в Ceratora", "Open an image in Ceratora", "Откройте изображение в Ceratora"],
     check2: ["Вимкніть інтернет", "Turn off the internet", "Отключите интернет"],
     check3: ["Обробіть і збережіть. Усе працює", "Process and save it. It still works", "Обработайте и сохраните. Всё работает"],
-    photoCredit: ["Фото на сторінці створено в Gemini і стиснуто в Ceratora", "Photos on this page were made in Gemini and compressed in Ceratora", "Фото на странице созданы в Gemini и сжаты в Ceratora"],
 
     imagesCount: ["7 інструментів · багато файлів одразу", "7 tools · many files at once", "7 инструментов · много файлов сразу"],
     imagesTitle: ["Безкоштовна обробка зображень у браузері", "Free image tools in your browser", "Бесплатная обработка изображений в браузере"],

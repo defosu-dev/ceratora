@@ -591,7 +591,6 @@ export default async function HomePage({ params }: PageProps) {
                 </div>
                 <div className={cn(CONTENT, "label flex flex-wrap justify-between gap-x-6 gap-y-1 border-t border-line py-6 text-[0.625rem] text-tx-3")}>
                     <p>© 2027 Ceratora</p>
-                    <p className="normal-case">{t.photoCredit}</p>
                     <p>{t.footerNote}</p>
                 </div>
             </footer>
