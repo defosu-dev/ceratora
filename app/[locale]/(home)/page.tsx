@@ -1,3 +1,5 @@
+import { GlazeEdge, WheelRings } from "@/components/decor/glaze";
+import { Kiln, Pot } from "@/components/decor/pot";
 import { Brackets, Tag } from "@/components/hud";
 import { formatColor, getShades, parseColor } from "@/lib/code/color";
 import { fixJson, parseJson, printJson } from "@/lib/code/json";
@@ -32,9 +34,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
+import { ToolSearch } from "../_components/ToolSearch";
 import { CODE_ROWS, IMAGE_ROWS } from "../_components/toolRows";
 import { Compare } from "./_components/Compare";
-import { ChooseButton, DropFrame, DropPage, DropTitle, InstallButton, PasteButton, PasteCard } from "./_components/DropPage";
+import { ChooseButton, DropFrame, DropPage, DropTitle, InstallButton, PasteButton, PasteCard, SampleButton } from "./_components/DropPage";
+import { HeatGauge } from "./_components/HeatGauge";
 import { Live } from "./_components/Live";
 import { PasteDemo, type PasteExample } from "./_components/PasteDemo";
 import { ToolBento } from "./_components/ToolBento";
@@ -60,6 +64,20 @@ const EMBERS = [
     [83, -2, 3.8, 3],
 ];
 
+/** The glaze of the vase, run over the edge of the first screen. */
+const DRIPS = [
+    { x: 7, width: 9, length: 46, wide: true },
+    { x: 9.4, width: 15, length: 92, wide: true },
+    { x: 12.2, width: 7, length: 34, wide: true },
+    { x: 66, width: 8, length: 40 },
+    { x: 69.6, width: 13, length: 74, wide: true },
+    { x: 74, width: 21, length: 128 },
+    { x: 78.4, width: 10, length: 58, wide: true },
+    { x: 84, width: 15, length: 88 },
+    { x: 87, width: 7, length: 36, wide: true },
+    { x: 95.5, width: 11, length: 60 },
+];
+
 const CONTENT = "mx-auto w-full max-w-310 px-4 lg:px-5";
 const TITLE = "text-[1.75rem] leading-8 font-bold tracking-tight text-balance lg:text-[2.75rem] lg:leading-[3.125rem]";
 
@@ -76,13 +94,16 @@ function Eyebrow({ children, right }: { children: ReactNode; right?: string }) {
     );
 }
 
-function Section({ id, name, right, title, intro, children }: { id?: string; name: string; right?: string; title: string; intro: string; children: ReactNode }) {
+function Section({ id, name, right, title, intro, extra, className, children }: { id?: string; name: string; right?: string; title: string; intro: string; extra?: ReactNode; className?: string; children: ReactNode }) {
     return (
-        <section id={id} className={cn(CONTENT, "scroll-mt-4 pt-20 lg:pt-32")}>
+        <section id={id} className={cn(CONTENT, "scroll-mt-4 pt-20 lg:pt-32", className)}>
             <Eyebrow right={right}>{name}</Eyebrow>
-            <div className="reveal mt-5 grid gap-x-16 gap-y-4 lg:mt-9 lg:grid-cols-2">
+            <div className="reveal relative z-20 mt-5 grid gap-x-16 gap-y-4 lg:mt-9 lg:grid-cols-2">
                 <h2 className={TITLE}>{title}</h2>
-                <p className="max-w-130 text-[0.9375rem] leading-6 text-tx-2 lg:pt-2 lg:text-[1.0625rem] lg:leading-[1.65rem]">{intro}</p>
+                <div className="max-w-130">
+                    <p className="text-[0.9375rem] leading-6 text-tx-2 lg:pt-2 lg:text-[1.0625rem] lg:leading-[1.65rem]">{intro}</p>
+                    {extra}
+                </div>
             </div>
             {children}
         </section>
@@ -218,8 +239,8 @@ export default async function HomePage({ params }: PageProps) {
         { icon: RefreshCw, title: t.pwa4, hint: t.pwa4Hint },
     ];
     const footer = [
-        { title: t.imageTools, links: IMAGE_ROWS.slice(0, 6).map((row) => [row.title[language], `/${locale}${row.path}`]) },
-        { title: t.codeTools, links: CODE_ROWS.slice(0, 6).map((row) => [row.title[language], `/${locale}${row.path}`]) },
+        { title: t.imageTools, links: IMAGE_ROWS.map((row) => [row.title[language], `/${locale}${row.path}`]) },
+        { title: t.codeTools, links: [...CODE_ROWS.slice(0, 6).map((row) => [row.title[language], `/${locale}${row.path}`]), [format(t.allTools, { n: CODE_TOOLS.length }), code]] },
         {
             title: "Ceratora",
             links: [
@@ -237,6 +258,8 @@ export default async function HomePage({ params }: PageProps) {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(getSchema(locale)).replace(/</g, "\\u003c") }}
             />
+
+            <HeatGauge />
 
             <section className="dark relative overflow-clip border-b border-line bg-bg text-tx">
                 <div className={cn(CONTENT, "relative z-10 grid pt-8 lg:pointer-events-none lg:min-h-[min(46rem,calc(100dvh-8rem))] lg:grid-cols-[minmax(0,35rem)_1fr] lg:items-center lg:py-12")}>
@@ -269,6 +292,7 @@ export default async function HomePage({ params }: PageProps) {
                                 <PasteCard />
                             </div>
                             <p className="mt-5 flex flex-wrap gap-x-7 gap-y-2">
+                                <SampleButton />
                                 {[
                                     [images, t.openImages],
                                     [code, t.openCode],
@@ -290,7 +314,7 @@ export default async function HomePage({ params }: PageProps) {
                     photoClassName="[mask-image:linear-gradient(90deg,transparent,#000_34%)]"
                 />
             </section>
-            <div className="border-b border-line">
+            <div className="dark bg-bg text-tx">
                 <ul className={cn(CONTENT, "grid grid-cols-2 gap-x-3 gap-y-5 py-6 lg:grid-cols-4")}>
                     {facts.map(({ icon: Icon, name, hint }) => (
                         <li key={name} className="flex gap-3">
@@ -303,27 +327,41 @@ export default async function HomePage({ params }: PageProps) {
                     ))}
                 </ul>
             </div>
+            <GlazeEdge drips={DRIPS} />
 
-            <Section name={t.imageTools} right={t.imagesCount} title={t.imagesTitle} intro={t.imagesIntro}>
+            <Section id="images" className="pt-32 lg:pt-44" name={t.imageTools} right={t.imagesCount} title={t.imagesTitle} intro={t.imagesIntro}>
                 <ToolBento locale={locale} />
             </Section>
 
-            <Section name={t.codeTools} right={format(t.codeCount, { n: CODE_TOOLS.length })} title={t.codeTitle} intro={t.codeIntro}>
-                <PasteDemo examples={await getExamples(locale)} />
-                <ul className="mt-3 grid grid-cols-2 gap-px overflow-clip rounded-md border border-line-2 bg-line sm:grid-cols-3 lg:grid-cols-5">
-                    {CODE_TOOLS.map(({ id, icon: Icon, name, summary }) => (
-                        <li key={id} className="max-sm:last:col-span-2">
-                            <Link href={`${code}/${id}`} className="group flex h-full flex-col gap-3 bg-card p-4 transition-colors hover:bg-raise">
-                                <Icon className="size-4.5 text-tx-2 transition-[color,translate] duration-240 group-hover:-translate-y-0.5 group-hover:text-acc-tx" />
-                                <span>
-                                    <h3 className="text-sm font-semibold">{name[language]}</h3>
-                                    <span className="mt-0.5 block text-xs leading-4 text-tx-3">{summary[language]}</span>
-                                </span>
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
-            </Section>
+            <div className="dark relative mt-20 overflow-clip border-y border-line bg-stage text-tx lg:mt-32">
+                <Live aria-hidden className="absolute -top-72 -right-64 size-150 [mask-image:linear-gradient(to_bottom_left,#000_35%,transparent_68%)] lg:-top-96 lg:-right-64 lg:size-220">
+                    <WheelRings className="inset-0 size-full text-line-2" />
+                </Live>
+                <Section
+                    id="code"
+                    className="relative pb-20 lg:pb-32"
+                    name={t.codeTools}
+                    right={format(t.codeCount, { n: CODE_TOOLS.length })}
+                    title={t.codeTitle}
+                    intro={t.codeIntro}
+                    extra={<ToolSearch shortcut withImages placeholder={t.searchTools} className="mt-5 [&_input]:text-base lg:[&_input]:text-sm [&_label]:h-11" />}
+                >
+                    <PasteDemo examples={await getExamples(locale)} />
+                    <ul className="mt-3 grid grid-cols-2 gap-px overflow-clip rounded-md border border-line-2 bg-line-2 sm:grid-cols-3 lg:grid-cols-5">
+                        {CODE_TOOLS.map(({ id, icon: Icon, name, summary }) => (
+                            <li key={id} className="max-sm:last:col-span-2">
+                                <Link href={`${code}/${id}`} className="group relative flex h-full items-center gap-3 bg-card px-3.5 py-3 transition-colors after:absolute after:inset-x-0 after:top-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-acc after:transition-transform after:duration-240 hover:bg-raise hover:after:scale-x-100 sm:flex-col sm:items-start sm:p-4">
+                                    <Icon className="size-4.5 shrink-0 text-tx-2 transition-[color,translate] duration-240 group-hover:-translate-y-0.5 group-hover:text-acc-tx" />
+                                    <span>
+                                        <h3 className="text-sm font-semibold">{name[language]}</h3>
+                                        <span className="mt-0.5 hidden text-xs leading-4 text-tx-3 sm:block">{summary[language]}</span>
+                                    </span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </Section>
+            </div>
 
             <Section id="how" name={t.how} right={t.howCount} title={t.howTitle} intro={t.howIntro}>
                 <div className="mt-10 flex flex-col items-stretch gap-5 lg:mt-14 lg:flex-row lg:items-center lg:gap-2">
@@ -336,7 +374,7 @@ export default async function HomePage({ params }: PageProps) {
                         <div className="relative">
                             <div
                                 aria-hidden
-                                className="demo absolute top-7 left-7 hidden h-0.5 w-[calc((100%+1.5rem)*2/3)] animate-[packet_5s] bg-line-3 opacity-100! lg:block"
+                                className="demo absolute top-54 left-7 hidden h-0.5 w-[calc((100%+1.5rem)*2/3)] animate-[packet_5s] bg-line-3 opacity-100! lg:block"
                                 style={{ "--split": 100 } as CSSProperties}
                             >
                                 <i className="absolute inset-y-0 left-0 w-[calc(var(--split)*1%)] bg-acc" />
@@ -345,6 +383,12 @@ export default async function HomePage({ params }: PageProps) {
                             <ol className="grid gap-x-6 lg:grid-cols-3">
                                 {steps.map(({ icon: Icon, title, hint }, i) => (
                                     <li key={title} className="relative flex gap-4 pb-7 last:pb-0 lg:block lg:pb-0">
+                                        {/* Clay, fire, a finished vase: the same three steps. */}
+                                        <span className="order-last ml-auto flex h-20 shrink-0 items-end lg:mb-7 lg:ml-0 lg:h-40">
+                                            {i === 0 && <Pot look="raw" className="h-18 w-auto lg:-ml-3 lg:h-34" />}
+                                            {i === 1 && <Kiln className="h-full w-auto" />}
+                                            {i === 2 && <Pot glaze={1} className="h-18 w-auto lg:-ml-3 lg:h-34" />}
+                                        </span>
                                         {i < 2 && <i aria-hidden className="absolute top-14 bottom-0 left-6.75 w-0.5 bg-acc lg:hidden" />}
                                         <span
                                             className={cn(
@@ -442,7 +486,8 @@ export default async function HomePage({ params }: PageProps) {
             </section>
 
             <Section name={t.compare} right={t.compareCount} title={t.compareTitle} intro={t.compareIntro}>
-                <div className="reveal mt-9 overflow-x-auto rounded-md border border-line-2 lg:mt-12">
+                <div className="reveal relative mt-9 rounded-md border border-line-2 lg:mt-12">
+                    <span aria-hidden className="pointer-events-none absolute -inset-y-px left-[36%] z-10 w-[36%] border-x border-t-2 border-b border-x-acc/50 border-t-acc border-b-acc/50 shadow-[0_12px_40px_-12px_rgb(255_91_31/0.25)]" />
                     <table className="w-full table-fixed text-left text-sm">
                         <thead>
                             <tr className="h-13">
@@ -484,7 +529,7 @@ export default async function HomePage({ params }: PageProps) {
                     {t.faq}
                 </Eyebrow>
                 <div className="mt-5 grid gap-x-20 gap-y-6 lg:mt-9 lg:grid-cols-[25rem_minmax(0,1fr)]">
-                    <div>
+                    <div className="self-start lg:sticky lg:top-12">
                         <h2 className={TITLE}>{t.faqTitle}</h2>
                         <p className="mt-4 text-[0.9375rem] text-tx-2 lg:text-base">{t.faqIntro}</p>
                     </div>
@@ -500,7 +545,7 @@ export default async function HomePage({ params }: PageProps) {
                                     <h3 className="flex-1 text-[0.9375rem] font-medium lg:text-base">{question[language]}</h3>
                                     <ChevronDown className="size-4.5 shrink-0 text-tx-2 transition-transform group-open:rotate-180" />
                                 </summary>
-                                <p className="px-3.5 pb-5 text-sm leading-5.5 text-tx-2 lg:pr-16">{answer[language]}</p>
+                                <p className="px-3.5 pb-5 text-sm leading-5.5 text-tx-2 lg:pr-16 lg:pl-5">{answer[language]}</p>
                             </details>
                         ))}
                     </div>

@@ -1,10 +1,11 @@
 "use client";
 
+import { BrokenPot } from "@/components/decor/pot";
 import { Brackets, HudButton, Tag } from "@/components/hud";
 import { Ruler } from "@/components/hud/ruler";
 import { LOCALES } from "@/lib/i18n";
 import { homeMessages, notFoundMessages } from "@/lib/i18n/home";
-import { ArrowLeft, ArrowRight, ImageOff } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAppProvider } from "./_components/AppProvider";
@@ -36,8 +37,8 @@ export default function NotFound() {
                             <Ruler length={404} size={520} />
                             <Ruler length={404} size={400} vertical />
                         </div>
-                        <ImageOff className="size-10 text-tx-3 lg:size-14" strokeWidth={1.25} />
-                        <p aria-hidden className="font-mono text-7xl font-bold tracking-tighter text-line-3 lg:text-[7.5rem] lg:leading-[1.2]">
+                        <BrokenPot className="h-38 w-auto animate-rise lg:h-66" />
+                        <p aria-hidden className="font-mono mt-3 text-sm font-semibold tracking-widest text-tx-3 lg:mt-5 lg:text-base">
                             404
                         </p>
                     </div>
@@ -82,7 +83,7 @@ export default function NotFound() {
             </div>
             <footer className="shrink-0 border-t border-line">
                 <div className="label mx-auto flex w-full max-w-310 flex-wrap justify-between gap-x-6 px-4 py-5 text-[0.625rem] text-tx-3 lg:px-5">
-                    <p>© 2026 Ceratora</p>
+                    <p>© 2027 Ceratora</p>
                     <p>{home.footerNote}</p>
                 </div>
             </footer>

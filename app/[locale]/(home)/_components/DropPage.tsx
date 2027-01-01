@@ -10,8 +10,10 @@ import { homeMessages } from "@/lib/i18n/home";
 import { imageMessages } from "@/lib/i18n/image";
 import { getTransferFiles } from "@/lib/image/clipboard";
 import { ACCEPT, type IncomingFile, isArchive, isImage, readTransfer, toIncoming } from "@/lib/image/import";
+import { SAMPLES } from "@/lib/image/samples";
+import { imageStore } from "@/lib/image/store";
 import { cn } from "@/lib/utils";
-import { ClipboardPaste, MonitorDown, Plus } from "lucide-react";
+import { ClipboardPaste, ImagePlay, Loader2, MonitorDown, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
     createContext,
@@ -30,6 +32,8 @@ interface DropPageValue {
     dragging: boolean;
     choose: () => void;
     paste: () => void;
+    /** Opens a few photos of ours in the editor. */
+    trySamples: () => Promise<void>;
 }
 
 const DropPageContext = createContext<DropPageValue | null>(null);
@@ -40,7 +44,7 @@ export function DropPage({ children }: { children: ReactNode }) {
     const { locale } = useAppProvider();
     const router = useRouter();
     const code = useText(codeMessages);
-    const { add } = useAddFiles();
+    const { add, addSamples } = useAddFiles();
     const input = useRef<HTMLInputElement>(null);
     const [dragging, setDragging] = useState(false);
     const depth = useRef(0);
@@ -74,10 +78,14 @@ export function DropPage({ children }: { children: ReactNode }) {
 
     const paste = () =>
         void navigator.clipboard.readText().then(openText, () => toast.info(code.clipboardBlocked));
+    const trySamples = async () => {
+        await addSamples(SAMPLES.slice(0, 3));
+        if (imageStore.get().entries.length > 0) router.push(`/${locale}/image-tools`);
+    };
     const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes("Files");
 
     return (
-        <DropPageContext value={{ dragging, choose: () => input.current?.click(), paste }}>
+        <DropPageContext value={{ dragging, choose: () => input.current?.click(), paste, trySamples }}>
             <div
                 className="h-full overflow-y-auto scroll-smooth"
                 onDragEnter={(e) => {
@@ -116,6 +124,28 @@ export function DropPage({ children }: { children: ReactNode }) {
                 }}
             />
         </DropPageContext>
+    );
+}
+
+/** For those who want to look around before opening their own files. */
+export function SampleButton() {
+    const t = useText(homeMessages);
+    const { trySamples } = useDropPage();
+    const [loading, setLoading] = useState(false);
+    const Icon = loading ? Loader2 : ImagePlay;
+    return (
+        <button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+                setLoading(true);
+                void trySamples().finally(() => setLoading(false));
+            }}
+            className="label inline-flex items-center gap-2 py-1 font-semibold text-acc-tx transition-colors hover:text-tx"
+        >
+            <Icon className={cn("size-4", loading && "animate-spin")} />
+            {t.trySamples}
+        </button>
     );
 }
 

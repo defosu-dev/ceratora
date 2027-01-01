@@ -18,13 +18,16 @@ export const homeMessages = defineMessages({
     faq: ["Питання", "FAQ", "Вопросы"],
     openApp: ["Відкрити", "Open app", "Открыть"],
 
-    badge: ["Безкоштовно · без реєстрації · без завантаження на сервер", "Free · no sign-up · nothing is uploaded", "Бесплатно · без регистрации · без загрузки на сервер"],
+    badge: ["Безкоштовно · без реєстрації", "Free · no sign-up", "Бесплатно · без регистрации"],
     title: ["Зображення й код без завантаження на сервер", "Image and code tools that never upload your files", "Изображения и код без загрузки на сервер"],
     intro: [
         "Конвертуйте, стискайте, змінюйте розмір і видаляйте фон. Форматуйте JSON, стискайте CSS, перетворюйте SVG на PNG. Усе працює тут, на вашому пристрої.",
         "Convert, compress, resize and remove backgrounds. Format JSON, minify CSS and turn SVG into PNG. Everything runs here, on your device.",
         "Конвертируйте, сжимайте, меняйте размер и удаляйте фон. Форматируйте JSON, сжимайте CSS, превращайте SVG в PNG. Всё работает здесь, на вашем устройстве.",
     ],
+    trySamples: ["Спробувати на прикладі", "Try with sample photos", "Попробовать на примере"],
+    searchTools: ["Знайти інструмент: фон, json, webp", "Find a tool: background, json, webp", "Найти инструмент: фон, json, webp"],
+    allTools: ["Усі інструменти: {n}", "All {n} tools", "Все инструменты: {n}"],
     openImages: ["Відкрити зображення", "Open image tools", "Открыть изображения"],
     openCode: ["Інструменти для коду", "Code tools", "Инструменты для кода"],
     fact1: ["На пристрої", "No upload", "На устройстве"],

@@ -417,6 +417,46 @@
   to { transform: translateX(200%); }
 }
 
+/* Glaze runs further down while the page scrolls past it. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .glaze {
+      view-timeline: --glaze block;
+    }
+    .drip {
+      animation: drip linear both;
+      animation-timeline: --glaze;
+      animation-range: cover var(--late, 0%) cover calc(58% + var(--late, 0%));
+    }
+  }
+}
+@keyframes drip {
+  from { transform: translateY(var(--run)); }
+}
+.wheel {
+  animation: turn 90s linear infinite;
+}
+@keyframes turn {
+  to { transform: rotate(1turn); }
+}
+.fire path {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flicker 1.7s ease-in-out infinite alternate;
+}
+.fire path + path {
+  animation-duration: 1.3s;
+  animation-delay: -0.6s;
+}
+@keyframes flicker {
+  from { transform: scale(1, 0.72); opacity: 0.6; }
+  60% { transform: scale(0.94, 1.08); }
+  to { transform: scale(1.04, 0.9); }
+}
+[data-live="false"] :is(.wheel, .fire path) {
+  animation-play-state: paused;
+}
+
 /* Blocks rise as they scroll in. Without support they are just there. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
