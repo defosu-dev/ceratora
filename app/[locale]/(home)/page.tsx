@@ -58,7 +58,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 const CONTENT = "mx-auto w-full max-w-310 px-4 lg:px-5";
-const TITLE = "text-[1.75rem] leading-8 font-bold tracking-tight text-balance lg:text-[2.75rem] lg:leading-[3.125rem]";
+const TITLE = "text-[1.75rem] leading-8 font-bold tracking-tight text-balance lg:text-4xl lg:leading-[2.625rem] xl:text-[2.75rem] xl:leading-[3.125rem]";
 
 function Eyebrow({ children, right }: { children: ReactNode; right?: string }) {
     return (
@@ -81,7 +81,7 @@ function Section({ id, name, right, title, intro, extra, className, children }: 
             <div className="reveal relative z-20 mt-5 grid gap-x-16 gap-y-4 lg:mt-9 lg:grid-cols-2">
                 <h2 className={TITLE}>{title}</h2>
                 <div className="max-w-130">
-                    <p className="text-[0.9375rem] leading-6 text-tx-2 lg:pt-2 lg:text-[1.0625rem] lg:leading-[1.65rem]">{intro}</p>
+                    <p className="text-[0.9375rem] leading-6 text-pretty text-tx-2 lg:pt-2 lg:text-[1.0625rem] lg:leading-[1.65rem]">{intro}</p>
                     {extra}
                 </div>
             </div>
@@ -442,7 +442,7 @@ export default async function HomePage({ params }: PageProps) {
                 <div className="mt-5 grid gap-x-20 gap-y-12 lg:mt-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
                     <div className="reveal">
                         <h2 className={TITLE}>{t.installTitle}</h2>
-                        <p className="mt-4 text-[0.9375rem] leading-6 text-tx-2 lg:text-base">{t.installIntro}</p>
+                        <p className="mt-4 text-[0.9375rem] leading-6 text-pretty text-tx-2 lg:text-base">{t.installIntro}</p>
                         <ul className="mt-7 border-b border-line">
                             {benefits.map(({ icon: Icon, title, hint }) => (
                                 <li key={title} className="flex items-center gap-4 border-t border-line py-2.5">

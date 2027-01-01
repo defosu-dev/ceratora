@@ -69,24 +69,16 @@ export const homeMessages = defineMessages({
     check3: ["Обробіть і збережіть. Усе одно працює", "Process and save. It still works", "Обработайте и сохраните. Всё равно работает"],
 
     imagesCount: ["7 інструментів · пакетна обробка", "7 tools · batch processing", "7 инструментов · пакетная обработка"],
-    imagesTitle: [
-        "Зображення, готові для сайту, магазину чи листа",
-        "Images ready for a website, a shop or an email",
-        "Изображения, готовые для сайта, магазина или письма",
-    ],
+    imagesTitle: ["Зображення, готові до публікації", "Images ready for your site, shop or inbox", "Изображения, готовые к публикации"],
     imagesIntro: [
-        "Перетягніть файли, виберіть пресет або налаштуйте все самі. Результат можна забрати окремими файлами чи одним .zip.",
-        "Drop your files, pick a preset or set everything yourself. Take the results as separate files or as one .zip.",
-        "Перетащите файлы, выберите пресет или настройте всё сами. Результат можно забрать отдельными файлами или одним .zip.",
+        "Перетягніть файли, виберіть пресет або самі задайте якість, розмір і формат. Результат видно ще до збереження, а завантажити можна все одразу.",
+        "Drop your files and pick a preset, or set the quality, size and format yourself. You see the result before saving it, and everything downloads at once.",
+        "Перетащите файлы, выберите пресет или сами задайте качество, размер и формат. Результат видно ещё до сохранения, а скачать можно всё сразу.",
     ],
     screenshotImages: ["Екран обробки зображень", "The Image tools screen", "Экран обработки изображений"],
 
     codeCount: ["{n} інструментів · швидка вставка", "{n} tools · smart paste", "{n} инструментов · быстрая вставка"],
-    codeTitle: [
-        "Інструменти розробника, яким можна довірити токен",
-        "Developer tools you can trust with a token",
-        "Инструменты разработчика, которым можно доверить токен",
-    ],
+    codeTitle: ["Інструменти, яким можна довірити токен", "Dev tools you can trust with a token", "Инструменты, которым можно доверить токен"],
     codeIntro: [
         "Токени, стилі й відповіді API обробляються на вашому комп’ютері й не потрапляють у чужі логи. Вставте текст, а Ceratora сама відкриє потрібний інструмент.",
         "Tokens, stylesheets and API responses are handled on your computer and never end up in someone else’s logs. Paste your text and Ceratora opens the right tool.",
@@ -94,11 +86,11 @@ export const homeMessages = defineMessages({
     ],
 
     howCount: ["3 кроки", "3 steps", "3 шага"],
-    howTitle: ["Файли не виходять за межі вкладки", "Your files stay in this tab", "Файлы не покидают вкладку"],
+    howTitle: ["Файли не виходять за межі вкладки", "Your files never leave this browser tab", "Файлы не покидают вкладку"],
     howIntro: [
-        "Ми не бачимо, що ви відкриваєте: сервера для файлів просто немає. Усю роботу виконує ваш пристрій.",
-        "We never see what you open, because there is no server for your files. Your own device does the work.",
-        "Мы не видим, что вы открываете: сервера для файлов просто нет. Всю работу делает ваше устройство.",
+        "Ми не бачимо, що ви відкриваєте: сервера для файлів просто немає. Усю роботу виконує ваш пристрій, тому все працює навіть без інтернету.",
+        "We never see what you open, because there is no server for your files. Your own device does all the work, so the tools keep running even offline.",
+        "Мы не видим, что вы открываете: сервера для файлов просто нет. Всю работу делает ваше устройство, поэтому всё работает даже без интернета.",
     ],
     device: ["Ваш пристрій · ця вкладка", "Your device · this tab", "Ваше устройство · эта вкладка"],
     step1: ["Перетягніть або вставте", "Drop or paste", "Перетащите или вставьте"],
@@ -116,11 +108,7 @@ export const homeMessages = defineMessages({
 
     install: ["Встановлення", "Install", "Установка"],
     installCount: ["PWA · офлайн", "PWA · offline", "PWA · офлайн"],
-    installTitle: [
-        "Встановіть як застосунок і працюйте без інтернету",
-        "Install it and work offline",
-        "Установите как приложение и работайте без интернета",
-    ],
+    installTitle: ["Працюйте навіть без інтернету", "Install it and work offline", "Работайте даже без интернета"],
     installIntro: [
         "Ceratora встановлюється просто з браузера, без магазину застосунків. Матиме власну іконку й вікно та працюватиме навіть без мережі.",
         "Install Ceratora straight from the browser, no app store needed. It gets its own icon and window and works even without a connection.",
@@ -155,19 +143,19 @@ export const homeMessages = defineMessages({
     compareCount: ["Із сервером і без", "With and without a server", "С сервером и без"],
     compareTitle: ["Чому не звичайний онлайн-конвертер?", "Why not a regular online converter?", "Почему не обычный онлайн-конвертер?"],
     compareIntro: [
-        "Звичайному конвертеру файл спершу треба надіслати на сервер. Тут нічого надсилати не потрібно.",
-        "A regular converter needs your file on its server first. Here there is nothing to send.",
-        "Обычному конвертеру файл сначала нужно отправить на сервер. Здесь ничего отправлять не нужно.",
+        "Звичайному конвертеру файл спершу треба надіслати на сервер, а потім чекати на результат. Тут надсилати нічого не потрібно: обробка йде просто у вкладці.",
+        "A regular converter needs your file on its server first, and then you wait for the result. Here nothing is sent: the work is done right in the browser tab.",
+        "Обычному конвертеру файл сначала нужно отправить на сервер, а потом ждать результат. Здесь отправлять ничего не нужно: обработка идёт прямо во вкладке.",
     ],
     feature: ["Що порівнюємо", "Feature", "Что сравниваем"],
     server: ["Звичайний конвертер", "Regular converter", "Обычный конвертер"],
 
     faqCount: ["{n} відповідей", "{n} answers", "{n} ответов"],
-    faqTitle: ["Часті запитання", "Frequently asked questions", "Частые вопросы"],
+    faqTitle: ["Часті запитання", "Common questions", "Частые вопросы"],
     faqIntro: ["Коротко про головне.", "The short version.", "Коротко о главном."],
 
     ctaHint: ["Перетягніть файл у будь-яке місце сторінки", "Drop it anywhere on this page", "Перетащите файл в любое место страницы"],
-    ctaTitle: ["Спробуйте на одному зображенні", "Try it with one image", "Попробуйте на одном изображении"],
+    ctaTitle: ["Спробуйте на одному фото", "Try it with one image", "Попробуйте на одном фото"],
     ctaIntro: [
         "Воно одразу відкриється в редакторі й нікуди не надішлеться.",
         "It opens right in the editor and isn’t sent anywhere.",
