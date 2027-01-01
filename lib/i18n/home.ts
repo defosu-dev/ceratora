@@ -46,14 +46,14 @@ export const homeMessages = defineMessages({
     orPaste: ["Або вставте код", "Or paste code", "Или вставьте код"],
     orPasteHint: ["JSON, CSS, SVG, JWT… відкриється потрібний інструмент", "JSON, CSS, SVG, JWT… the right tool opens", "JSON, CSS, SVG, JWT… откроется нужный инструмент"],
     heroAlt: [
-        "Темна глиняна ваза з помаранчевою поливою, позаду світиться піч",
-        "A dark clay vase with an orange glaze and a glowing kiln behind it",
-        "Тёмная глиняная ваза с оранжевой глазурью, позади светится печь",
+        "Чорний футуристичний шолом із помаранчевим візором на дощовій нічній вулиці",
+        "A black futuristic helmet with a glowing orange visor in a rainy street at night",
+        "Чёрный футуристичный шлем с оранжевым визором на дождливой ночной улице",
     ],
     compareSlider: ["Порівняти до й після", "Compare before and after", "Сравнить до и после"],
     batchNote: ["{files} за рецептом «Веб», до 1200 px", "{files}, Web recipe, up to 1200 px", "{files} по рецепту «Веб», до 1200 px"],
     photos: ["{n} фото|{n} фото|{n} фото", "{n} photo|{n} photos", "{n} фото|{n} фото|{n} фото"],
-    drawNote: ["полива!", "the glaze!", "глазурь!"],
+    drawNote: ["світиться!", "it glows!", "светится!"],
     examples: ["Приклади", "Examples", "Примеры"],
     youPaste: ["Ви вставляєте", "You paste", "Вы вставляете"],
     openExample: ["Відкрити приклад", "Open this example", "Открыть пример"],
@@ -241,7 +241,7 @@ export const FAQ: { question: Text; answer: Text }[] = [
 export const notFoundMessages = defineMessages({
     tag: ["Не знайдено", "Not found", "Не найдено"],
     error: ["Помилка 404", "Error 404", "Ошибка 404"],
-    title: ["Ця сторінка не пережила випалу", "This page didn’t survive the kiln", "Эта страница не пережила обжига"],
+    title: ["Сигнал втрачено: такої сторінки немає", "Signal lost: there is no such page", "Сигнал потерян: такой страницы нет"],
     intro: [
         "Посилання застаріло або в ньому помилка. Ваші файли в безпеці: вони нікуди не завантажувались.",
         "The link may be old or mistyped. Your files are safe: nothing was ever uploaded.",

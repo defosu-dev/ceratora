@@ -372,10 +372,21 @@
 @keyframes swatch {
   from { transform: scaleY(0); }
 }
-@keyframes ember {
-  from { opacity: 0; transform: translate(0, 0) scale(1); }
-  15% { opacity: 0.9; }
-  to { opacity: 0; transform: translate(var(--drift, 1rem), -14rem) scale(0.4); }
+@keyframes trace {
+  from { stroke-dashoffset: 30; }
+  to { stroke-dashoffset: -100; }
+}
+@keyframes rain {
+  from { transform: translateY(-8rem); }
+  to { transform: translateY(44rem); }
+}
+@keyframes fly {
+  from { transform: translateX(var(--from)); }
+  to { transform: translateX(var(--to)); }
+}
+@keyframes signal {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
 }
 
 .demo {
@@ -417,43 +428,44 @@
   to { transform: translateX(200%); }
 }
 
-/* Glaze runs further down while the page scrolls past it. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .glaze {
-      view-timeline: --glaze block;
-    }
-    .drip {
-      animation: drip linear both;
-      animation-timeline: --glaze;
-      animation-range: cover var(--late, 0%) cover calc(58% + var(--late, 0%));
-    }
-  }
+/* Bars of a code that a signal runs through. */
+.signal {
+  mask-image: repeating-linear-gradient(
+    90deg,
+    #000 0 2px, transparent 2px 5px,
+    #000 5px 9px, transparent 9px 12px,
+    #000 12px 13px, transparent 13px 17px,
+    #000 17px 20px, transparent 20px 22px
+  );
 }
-@keyframes drip {
-  from { transform: translateY(var(--run)); }
+/* Lines of an old screen. */
+@utility scanlines {
+  background-image: repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 0.16) 2px 4px);
 }
-.wheel {
+/* Small slanted marks. */
+@utility slashes {
+  background-image: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 6px);
+  transform: skewX(-24deg);
+}
+.turn {
   animation: turn 90s linear infinite;
 }
 @keyframes turn {
   to { transform: rotate(1turn); }
 }
-.fire path {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: flicker 1.7s ease-in-out infinite alternate;
+.glitch {
+  transform: translateX(var(--shift));
+  animation: glitch 4.2s steps(1) infinite;
 }
-.fire path + path {
-  animation-duration: 1.3s;
-  animation-delay: -0.6s;
+@keyframes glitch {
+  0%, 100% { transform: translateX(var(--shift)); }
+  4% { transform: translateX(calc(var(--shift) * -2)); }
+  7% { transform: translateX(calc(var(--shift) * 3)) skewX(-12deg); }
+  10% { transform: translateX(var(--shift)); }
+  52% { transform: translateX(calc(var(--shift) * 2)); }
+  55% { transform: translateX(var(--shift)); }
 }
-@keyframes flicker {
-  from { transform: scale(1, 0.72); opacity: 0.6; }
-  60% { transform: scale(0.94, 1.08); }
-  to { transform: scale(1.04, 0.9); }
-}
-[data-live="false"] :is(.wheel, .fire path) {
+[data-live="false"] .turn {
   animation-play-state: paused;
 }
 
@@ -468,6 +480,12 @@
     .parallax {
       animation: parallax linear both;
       animation-timeline: view();
+    }
+    .draw {
+      transform-origin: 0 50%;
+      animation: grow linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry min(100%, 28rem);
     }
   }
 }

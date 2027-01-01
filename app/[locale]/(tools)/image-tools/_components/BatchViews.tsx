@@ -2,7 +2,7 @@
 
 import { useAppProvider } from "@/app/[locale]/_components/AppProvider";
 import { useText } from "@/app/[locale]/_components/useText";
-import { Pot } from "@/components/decor/pot";
+import { Core } from "@/components/decor/core";
 import { Choice, HudButton, IconButton, KeyValue, Label, Note, stagger, Tag, Toggle } from "@/components/hud";
 import { CountBytes } from "@/components/hud/count";
 import { downloadBlob, formatBytes, formatChange, getChange } from "@/lib/files";
@@ -19,7 +19,7 @@ import {
     useImageStore,
 } from "@/lib/image/store";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ArrowRight, Check, Columns2, Download, FileArchive, Files, Folder } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Columns2, Cpu, Download, FileArchive, Files, Folder } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { getFormatName } from "./Stage";
 
@@ -100,8 +100,9 @@ export function ProcessingPanel({ run }: { run: BatchRun }) {
             <div className="hidden lg:block">
                 <Note>{t.locked}</Note>
             </div>
-            {/* The glaze runs down as the files get ready. */}
-            <Pot glaze={0.16 + progress * 0.84} className="mx-auto hidden h-44 w-auto lg:block [@media(max-height:52rem)]:lg:hidden" />
+            <Core progress={progress} className="mx-auto hidden h-40 lg:flex [@media(max-height:52rem)]:lg:hidden">
+                <Cpu className="size-9 text-acc-tx" strokeWidth={1.5} />
+            </Core>
         </div>
     );
 }
@@ -189,9 +190,9 @@ export function ResultsView({ onCompare }: { onCompare: (id: string) => void }) 
         <div className="stage min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-10 lg:py-7">
             <p className="label text-ok">{elapsed < 0.1 ? t.done : format(t.complete, { s: elapsed.toFixed(1) })}</p>
             <div className="relative mt-1 mb-6 flex flex-wrap items-center gap-x-14 gap-y-2 lg:mb-9">
-                <span className="absolute right-2 -bottom-9 hidden h-30 overflow-hidden xl:block">
-                    <Pot glaze={1} className="h-37 w-auto animate-rise" />
-                </span>
+                <Core progress={1} className="absolute! top-1/2 right-2 hidden h-28 -translate-y-1/2 text-ok! xl:flex">
+                    <Check className="size-8 text-ok" strokeWidth={2.5} />
+                </Core>
                 <p className={cn("animate-rise text-6xl font-semibold tracking-tighter lg:text-7xl", change <= 0 ? "text-ok" : "text-tx")}>
                     {formatChange(change)}
                 </p>

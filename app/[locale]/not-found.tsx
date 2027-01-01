@@ -1,6 +1,6 @@
 "use client";
 
-import { BrokenPot } from "@/components/decor/pot";
+import { Glitch } from "@/components/decor/glitch";
 import { Brackets, HudButton, Tag } from "@/components/hud";
 import { Ruler } from "@/components/hud/ruler";
 import { LOCALES } from "@/lib/i18n";
@@ -37,10 +37,9 @@ export default function NotFound() {
                             <Ruler length={404} size={520} />
                             <Ruler length={404} size={400} vertical />
                         </div>
-                        <BrokenPot className="h-38 w-auto animate-rise lg:h-66" />
-                        <p aria-hidden className="font-mono mt-3 text-sm font-semibold tracking-widest text-tx-3 lg:mt-5 lg:text-base">
-                            404
-                        </p>
+                        <span aria-hidden className="scanlines absolute inset-0 opacity-35 dark:opacity-100" />
+                        <Glitch className="animate-rise font-mono text-[6.5rem] leading-none font-bold tracking-tighter lg:text-[12rem]">404</Glitch>
+                        <i aria-hidden className="slashes mt-5 h-2.5 w-38 text-acc lg:mt-8 lg:w-70" />
                     </div>
                     <div className="mt-7 hidden items-end gap-4 lg:flex">
                         <div className="min-w-0">

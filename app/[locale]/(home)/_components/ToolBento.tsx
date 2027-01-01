@@ -27,6 +27,7 @@ function Tile({ row, locale, className, children }: { row: ToolRow; locale: Loca
                 <Live aria-hidden className="relative min-h-0 flex-1 overflow-hidden rounded-t-[3px] border-b border-line">
                     {children}
                 </Live>
+                <Brackets size={11} offset={4} className="opacity-0 transition-opacity duration-240 group-hover:opacity-100 group-focus-visible:opacity-100" />
                 <span className="flex items-center gap-3.5 px-4 py-3.5">
                     <Icon className="size-4.5 shrink-0 text-acc-tx" />
                     <span className="min-w-0 flex-1">
@@ -132,7 +133,7 @@ const RATIOS = [
 function ResizeDemo() {
     return (
         <>
-            <Image src="/home/studio.webp" alt="" width={1200} height={800} unoptimized loading="lazy" className={FILL} />
+            <Image src="/home/street.webp" alt="" width={1200} height={800} unoptimized loading="lazy" className={FILL} />
             <span
                 className="demo absolute animate-[crop_8s] shadow-[0_0_0_60rem_rgb(8_9_10/0.68)]"
                 style={{ "--wide": "15% 8% 15% 8%", "--square": "10% 24% 10% 24%", "--tall": "6% 35% 6% 35%", inset: "15% 8% 15% 8%" } as CSSProperties}
@@ -163,7 +164,7 @@ function RenameDemo() {
                     <span className="text-tx-3 line-through decoration-line-3">{name}</span>
                     <ArrowRight className="size-3.5 shrink-0 text-tx-3" />
                     <span className="demo animate-[type_5s] font-medium whitespace-nowrap" style={{ animationDelay: `${i * 260}ms` }}>
-                        vase-{i + 1}.webp
+                        helmet-{i + 1}.webp
                     </span>
                 </li>
             ))}
@@ -175,7 +176,7 @@ function CornersDemo() {
     return (
         <div className="checker flex h-full items-center justify-center">
             <Image
-                src="/home/bowls.webp"
+                src="/home/keycaps.webp"
                 alt=""
                 width={1200}
                 height={1200}
@@ -191,13 +192,13 @@ function DrawDemo({ note }: { note: string }) {
     const stroke = { fill: "none", stroke: "#ff5b1f", strokeWidth: 10, strokeLinecap: "round", strokeLinejoin: "round", pathLength: 1, strokeDasharray: "1 2" } as const;
     return (
         <>
-            <Image src="/home/vase.webp" alt="" width={1200} height={800} unoptimized loading="lazy" className={FILL} />
+            <Image src="/home/helmet.webp" alt="" width={1200} height={800} unoptimized loading="lazy" className={FILL} />
             <svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
-                <path className="demo animate-[stroke_6s]" {...stroke} d="M742 232c-58-16-112 48-116 164-4 112 42 190 104 188 66-2 104-84 98-192-6-104-48-172-112-166" />
-                <path className="demo animate-[stroke_6s] [animation-delay:500ms]" {...stroke} d="M430 372c44-50 106-60 164-18" />
-                <path className="demo animate-[stroke_6s] [animation-delay:800ms]" {...stroke} d="M566 312l32 44-54 12" />
+                <path className="demo animate-[stroke_6s]" {...stroke} d="M884 322c-64-44-240-42-276 28-34 70 6 146 128 148 124 2 186-52 180-112-3-30-18-52-46-72" />
+                <path className="demo animate-[stroke_6s] [animation-delay:500ms]" {...stroke} d="M400 372c44-50 106-60 164-18" />
+                <path className="demo animate-[stroke_6s] [animation-delay:800ms]" {...stroke} d="M536 312l32 44-54 12" />
             </svg>
-            <span className="demo absolute top-[40%] left-[8%] animate-[type_6s] text-xl font-semibold text-[#ff7a3d] sm:left-[18%] sm:text-2xl">{note}</span>
+            <span className="demo absolute top-[40%] right-[69%] animate-[type_6s] text-lg font-semibold whitespace-nowrap text-[#ff7a3d] sm:right-[68%] sm:text-2xl">{note}</span>
         </>
     );
 }

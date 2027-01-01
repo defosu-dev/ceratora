@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "ceratora-";
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const STATIC_CACHE = `${CACHE_PREFIX}static-${CACHE_VERSION}`;
 const PAGE_CACHE = `${CACHE_PREFIX}pages-${CACHE_VERSION}`;
 const RSC_CACHE = `${CACHE_PREFIX}rsc-${CACHE_VERSION}`;

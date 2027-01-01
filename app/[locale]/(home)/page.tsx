@@ -1,5 +1,5 @@
-import { GlazeEdge, WheelRings } from "@/components/decor/glaze";
-import { Kiln, Pot } from "@/components/decor/pot";
+import { Chip } from "@/components/decor/core";
+import { Rain, Reticle, SignalEdge } from "@/components/decor/signal";
 import { Brackets, Tag } from "@/components/hud";
 import { formatColor, getShades, parseColor } from "@/lib/code/color";
 import { fixJson, parseJson, printJson } from "@/lib/code/json";
@@ -38,9 +38,9 @@ import { ToolSearch } from "../_components/ToolSearch";
 import { CODE_ROWS, IMAGE_ROWS } from "../_components/toolRows";
 import { Compare } from "./_components/Compare";
 import { ChooseButton, DropFrame, DropPage, DropTitle, InstallButton, PasteButton, PasteCard, SampleButton } from "./_components/DropPage";
-import { HeatGauge } from "./_components/HeatGauge";
 import { Live } from "./_components/Live";
 import { PasteDemo, type PasteExample } from "./_components/PasteDemo";
+import { ScrollGauge } from "./_components/ScrollGauge";
 import { ToolBento } from "./_components/ToolBento";
 
 interface PageProps {
@@ -54,30 +54,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return getPageMetadata({ locale, path: "", title: t.metaTitle, description: t.metaDescription });
 }
 
-/** Sparks over the kiln: left %, drift, delay, size. */
-const EMBERS = [
-    [18, 1.5, 0, 3],
-    [27, -1, 1.7, 2],
-    [44, 2, 3.1, 2],
-    [58, -1.5, 0.9, 3],
-    [71, 1, 2.4, 2],
-    [83, -2, 3.8, 3],
-];
-
-/** The glaze of the vase, run over the edge of the first screen. */
-const DRIPS = [
-    { x: 7, width: 9, length: 46, wide: true },
-    { x: 9.4, width: 15, length: 92, wide: true },
-    { x: 12.2, width: 7, length: 34, wide: true },
-    { x: 66, width: 8, length: 40 },
-    { x: 69.6, width: 13, length: 74, wide: true },
-    { x: 74, width: 21, length: 128 },
-    { x: 78.4, width: 10, length: 58, wide: true },
-    { x: 84, width: 15, length: 88 },
-    { x: 87, width: 7, length: 36, wide: true },
-    { x: 95.5, width: 11, length: 60 },
-];
-
 const CONTENT = "mx-auto w-full max-w-310 px-4 lg:px-5";
 const TITLE = "text-[1.75rem] leading-8 font-bold tracking-tight text-balance lg:text-[2.75rem] lg:leading-[3.125rem]";
 
@@ -88,7 +64,8 @@ function Eyebrow({ children, right }: { children: ReactNode; right?: string }) {
                 <i aria-hidden className="size-1.5 bg-acc" />
                 {children}
             </span>
-            <i aria-hidden className="h-px flex-1 bg-line-2" />
+            <i aria-hidden className="slashes h-2 w-7.5 text-acc" />
+            <i aria-hidden className="draw h-px flex-1 bg-line-2" />
             {right && <span className="hidden font-medium text-tx-3 sm:inline">{right}</span>}
         </p>
     );
@@ -107,6 +84,29 @@ function Section({ id, name, right, title, intro, extra, className, children }: 
             </div>
             {children}
         </section>
+    );
+}
+
+/** The photo of a shop, rough before the work and cut out after it. */
+function StepPhoto({ finished }: { finished: boolean }) {
+    return (
+        <span className={cn("relative m-1.5 block size-17 lg:size-36", finished ? "checker" : "border border-dashed border-line-3 p-1")}>
+            <Brackets size={9} offset={5} className={finished ? "text-acc" : "text-tx-3"} />
+            <Image
+                src={finished ? "/home/finished.webp" : "/home/pixels.webp"}
+                alt=""
+                width={finished ? 400 : 26}
+                height={finished ? 400 : 26}
+                unoptimized
+                loading="lazy"
+                className={cn("size-full object-cover", !finished && "[image-rendering:pixelated]")}
+            />
+            {finished && (
+                <span className="absolute -right-2 -bottom-2 flex size-6 items-center justify-center bg-ok text-white lg:size-7 dark:text-[#06140d]">
+                    <Check className="size-4" strokeWidth={3} />
+                </span>
+            )}
+        </span>
     );
 }
 
@@ -137,13 +137,13 @@ function Shot({ children, chip, className }: { children: ReactNode; chip: ReactN
 }
 
 const TOKEN =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MTgyIiwibmFtZSI6Ik1pcmEgSy4iLCJyb2xlIjoiZWRpdG9yIiwiaWF0IjoxNzk4Nzk2NDAwLCJleHAiOjE3OTg4ODI4MDB9.p0ttEryW1th0utAServerJ9kq3v7mZr2sXc4Lh8TnA";
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MTgyIiwibmFtZSI6Ik1pcmEgSy4iLCJyb2xlIjoiZWRpdG9yIiwiaWF0IjoxNzk4Nzk2NDAwLCJleHAiOjE3OTg4ODI4MDB9.n30nC1tyW1th0utAServerJ9kq3v7mZr2sXc4Lh8T";
 
 /** Made while building the page, by the same code the tools use. */
 async function getExamples(locale: Locale): Promise<PasteExample[]> {
     const t = translate(homeMessages, locale);
-    const json = "{'id': 4182, \"glaze\": \"ember\",\n \"kiln\": {\"celsius\": 1240, \"hours\": 9},\n \"colors\": [\"#ff5b1f\", \"#1c1917\",]}";
-    const sql = "select g.name, count(*) as pots from pots p join glazes g on g.id = p.glaze_id where p.fired_at > '2026-01-01' group by g.name order by pots desc limit 5";
+    const json = "{'id': 4182, \"helmet\": \"night rider\",\n \"visor\": {\"glow\": true, \"watts\": 9},\n \"colors\": [\"#ff5b1f\", \"#1c1917\",]}";
+    const sql = "select d.name, count(*) as rides from rides r join districts d on d.id = r.district_id where r.ended_at > '2026-01-01' group by d.name order by rides desc limit 5";
     const color = parseColor("#ff5b1f")!;
     const jwt = decodeJwt(TOKEN);
     return [
@@ -259,7 +259,7 @@ export default async function HomePage({ params }: PageProps) {
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(getSchema(locale)).replace(/</g, "\\u003c") }}
             />
 
-            <HeatGauge />
+            <ScrollGauge />
 
             <section className="dark relative overflow-clip border-b border-line bg-bg text-tx">
                 <div className={cn(CONTENT, "relative z-10 grid pt-8 lg:pointer-events-none lg:min-h-[min(46rem,calc(100dvh-8rem))] lg:grid-cols-[minmax(0,35rem)_1fr] lg:items-center lg:py-12")}>
@@ -327,15 +327,15 @@ export default async function HomePage({ params }: PageProps) {
                     ))}
                 </ul>
             </div>
-            <GlazeEdge drips={DRIPS} />
+            <SignalEdge />
 
-            <Section id="images" className="pt-32 lg:pt-44" name={t.imageTools} right={t.imagesCount} title={t.imagesTitle} intro={t.imagesIntro}>
+            <Section id="images" className="pt-16 lg:pt-24" name={t.imageTools} right={t.imagesCount} title={t.imagesTitle} intro={t.imagesIntro}>
                 <ToolBento locale={locale} />
             </Section>
 
             <div className="dark relative mt-20 overflow-clip border-y border-line bg-stage text-tx lg:mt-32">
                 <Live aria-hidden className="absolute -top-72 -right-64 size-150 [mask-image:linear-gradient(to_bottom_left,#000_35%,transparent_68%)] lg:-top-96 lg:-right-64 lg:size-220">
-                    <WheelRings className="inset-0 size-full text-line-2" />
+                    <Reticle className="inset-0 text-line-3" />
                 </Live>
                 <Section
                     id="code"
@@ -383,11 +383,8 @@ export default async function HomePage({ params }: PageProps) {
                             <ol className="grid gap-x-6 lg:grid-cols-3">
                                 {steps.map(({ icon: Icon, title, hint }, i) => (
                                     <li key={title} className="relative flex gap-4 pb-7 last:pb-0 lg:block lg:pb-0">
-                                        {/* Clay, fire, a finished vase: the same three steps. */}
-                                        <span className="order-last ml-auto flex h-20 shrink-0 items-end lg:mb-7 lg:ml-0 lg:h-40">
-                                            {i === 0 && <Pot look="raw" className="h-18 w-auto lg:-ml-3 lg:h-34" />}
-                                            {i === 1 && <Kiln className="h-full w-auto" />}
-                                            {i === 2 && <Pot glaze={1} className="h-18 w-auto lg:-ml-3 lg:h-34" />}
+                                        <span aria-hidden className="order-last ml-auto flex h-20 shrink-0 items-center lg:mb-7 lg:ml-0 lg:h-40">
+                                            {i === 1 ? <Chip className="h-full w-auto" /> : <StepPhoto finished={i === 2} />}
                                         </span>
                                         {i < 2 && <i aria-hidden className="absolute top-14 bottom-0 left-6.75 w-0.5 bg-acc lg:hidden" />}
                                         <span
@@ -553,15 +550,9 @@ export default async function HomePage({ params }: PageProps) {
             </section>
 
             <section className="dark relative mt-20 overflow-clip border-y border-line bg-[#0b0c0e] text-tx lg:mt-32">
-                <Image src="/home/kiln.webp" alt="" width={2240} height={960} unoptimized loading="lazy" className="parallax absolute inset-0 size-full object-cover object-[9%_50%] sm:object-center" />
-                <Live aria-hidden className="absolute inset-0">
-                    {EMBERS.map(([left, drift, delay, size]) => (
-                        <i
-                            key={left}
-                            className="absolute bottom-[12%] animate-[ember_5s_ease-out_infinite_backwards] rounded-full bg-[#ff8a4a] [[data-live=false]_&]:hidden"
-                            style={{ left: `${left}%`, width: size, height: size, animationDelay: `${delay}s`, "--drift": `${drift}rem` } as CSSProperties}
-                        />
-                    ))}
+                <Image src="/home/city.webp" alt="" width={2240} height={960} unoptimized loading="lazy" className="parallax absolute inset-0 size-full object-cover object-[12%_50%] sm:object-center" />
+                <Live aria-hidden className="scanlines absolute inset-0 overflow-clip [&[data-live=false]>i]:hidden">
+                    <Rain />
                 </Live>
                 <div className={cn(CONTENT, "relative py-18 lg:py-36")}>
                     <DropFrame className="reveal mx-auto flex max-w-150 flex-col items-center px-5 py-9 text-center backdrop-blur-sm">

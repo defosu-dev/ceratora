@@ -1,5 +1,5 @@
 /** Photos for those who have none at hand. `/home` has a small copy of each. */
-export const SAMPLES = ["product", "vase", "studio", "bowls"] as const;
+export const SAMPLES = ["product", "helmet", "street", "keycaps"] as const;
 export type Sample = (typeof SAMPLES)[number];
 
 export const getSampleThumbnail = (name: Sample) => `/home/${name}.webp`;
