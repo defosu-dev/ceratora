@@ -67,6 +67,11 @@ export interface EncodedImage {
     quality: number;
     /** The file is larger than `maxBytes` even at the lowest quality. */
     missedTarget: boolean;
+    /**
+     * What kept the file from getting heavier than the original: its own
+     * bytes were kept, or the quality is lower than asked.
+     */
+    adjusted: "kept" | "lowered" | null;
 }
 
 export type EncodeStage = "read" | "resize" | "compress";
@@ -74,6 +79,8 @@ export type EncodeStage = "read" | "resize" | "compress";
 export type WorkerRequest = {
     id: number;
     source: Blob;
+    /** False when the source was drawn from something else, such as an SVG. */
+    isOriginal: boolean;
     /** The source with its background made transparent. */
     cutout: Blob | null;
     /** Same key: the same source and render options. */

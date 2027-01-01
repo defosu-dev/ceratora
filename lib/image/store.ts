@@ -93,6 +93,8 @@ export interface LogLine {
     count?: number;
     bytes?: number;
     quality?: number;
+    /** The original bytes were kept. */
+    kept?: boolean;
 }
 
 export interface BatchRun {
@@ -251,6 +253,7 @@ async function encodeEntry(
     return encodeImage(
         {
             source,
+            isOriginal: source === entry.file,
             cutout,
             renderKey: entry.id + JSON.stringify(render),
             render,
@@ -629,6 +632,7 @@ export async function processBatch(): Promise<"done" | "cancelled" | "failed"> {
                     kind: "file",
                     name: entry.file.name,
                     quality: image.quality,
+                    kept: image.adjusted === "kept",
                     bytes: image.blob.size,
                 },
             ],

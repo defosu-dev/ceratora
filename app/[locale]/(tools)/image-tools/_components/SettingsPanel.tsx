@@ -40,7 +40,8 @@ import {
     useImageStore,
     useOutputNames,
 } from "@/lib/image/store";
-import type { BackgroundEdit, BackgroundFill, PaintTool } from "@/lib/image/types";
+import { isSvg } from "@/lib/image/decode";
+import type { BackgroundEdit, BackgroundFill, EncodedImage, PaintTool } from "@/lib/image/types";
 import { stripExtension } from "@/lib/image/names";
 import { cn } from "@/lib/utils";
 import * as SliderPrimitive from "@radix-ui/react-slider";
@@ -176,6 +177,27 @@ function RecipeTiles({ disabled, compact }: { disabled?: boolean; compact?: bool
                 );
             })}
         </div>
+    );
+}
+
+/** Says what was done so that files don't get heavier, or why they did. */
+function WeightNotes() {
+    const t = useText(imageMessages);
+    const settings = useImageStore((state) => state.settings);
+    const entries = useImageStore((state) => state.entries);
+    const estimates = useImageStore((state) => state.estimates);
+    const { files, images } = getTotals(entries.filter(isIncluded), settings, estimates);
+    const count = (test: (image: EncodedImage, file: File) => boolean) =>
+        images.filter((image, i) => image && test(image, files[i].file)).length;
+    const kept = count((image) => image.adjusted === "kept");
+    const lowered = count((image) => image.adjusted === "lowered");
+    const heavier = count((image, file) => image.blob.size > file.size && !isSvg(file));
+    return (
+        <>
+            {kept > 0 && <Note tone="ok">{format(t.keptNote, { n: kept })}</Note>}
+            {lowered > 0 && <Note tone="ok">{format(t.loweredNote, { n: lowered })}</Note>}
+            {heavier > 0 && <Note tone="acc">{format(settings.format === "png" ? t.heavierPng : t.heavierNote, { n: heavier })}</Note>}
+        </>
     );
 }
 
@@ -326,6 +348,7 @@ function OutputSection() {
                     )}
                 </div>
             )}
+            <WeightNotes />
             {settings.format === "jpeg" && (
                 <div>
                     <Label>{t.matte}</Label>

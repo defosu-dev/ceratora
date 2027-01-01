@@ -72,4 +72,19 @@ describe("searchQuality", () => {
     it("says when even the lowest quality is too big", async () => {
         expect((await searchQuality(encode, 1, 95)).fits).toBe(false);
     });
+
+    it("needs few tries for sizes that grow like those of photos", async () => {
+        for (const limit of [20_000, 35_840, 100_000, 300_000]) {
+            let tries = 0;
+            const photo = async (quality: number) => {
+                tries++;
+                return { quality, blob: { size: Math.round(9000 * Math.exp(0.022 * quality + 0.00022 * quality ** 2)) } };
+            };
+            const { best, fits } = await searchQuality(photo, limit, 95);
+            expect(fits).toBe(true);
+            expect(best.blob.size).toBeLessThanOrEqual(limit);
+            expect((await photo(best.quality + 2)).blob.size).toBeGreaterThan(limit);
+            expect(tries).toBeLessThanOrEqual(7);
+        }
+    });
 });

@@ -343,7 +343,9 @@ export function Stage() {
 
     const formatLabel = FORMAT_LABELS[settings.format];
     const qualityLabel =
-        settings.format === "png" && estimate?.quality === 100
+        estimate?.adjusted === "kept"
+            ? ` · ${t.keptMark}`
+            : settings.format === "png" && estimate?.quality === 100
             ? ""
             : estimate
               ? ` ${Math.round(estimate.quality)}%`

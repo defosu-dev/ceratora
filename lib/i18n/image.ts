@@ -140,6 +140,27 @@ export const imageMessages = defineMessages({
     modeManual: ["Вручну", "Manual", "Вручную"],
     targetSize: ["Ліміт на файл", "Target size per image", "Лимит на файл"],
     noLimit: ["Без ліміту", "No limit", "Без лимита"],
+    keptMark: ["оригінал", "original", "оригинал"],
+    keptNote: [
+        "Без втрат: {n}. Файл уже добре стиснутий, тож лишаємо його як є, тільки без даних про камеру й місце.",
+        "Nothing lost: {n}. The file is already well compressed, so it is kept as it is, only without camera and location data.",
+        "Без потерь: {n}. Файл уже хорошо сжат, поэтому оставляем его как есть, только без данных о камере и месте.",
+    ],
+    loweredNote: [
+        "Якість трохи знижено, щоб файл не став важчим за оригінал: {n}.",
+        "Quality lowered a little, so the file isn't heavier than the original: {n}.",
+        "Качество немного снижено, чтобы файл не стал тяжелее оригинала: {n}.",
+    ],
+    heavierPng: [
+        "Важчі за оригінал: {n}. PNG зберігає кожен піксель, тому фото в ньому велике. Для фото краще WebP.",
+        "Heavier than the original: {n}. PNG stores every pixel, so photos are big in it. WebP is better for photos.",
+        "Тяжелее оригинала: {n}. PNG хранит каждый пиксель, поэтому фото в нём большое. Для фото лучше WebP.",
+    ],
+    heavierNote: [
+        "Важчі за оригінал: {n}. Оригінал стиснуто сильніше, ніж цей формат може без видимих втрат. Зменште якість або розмір.",
+        "Heavier than the original: {n}. The original is compressed harder than this format can do without a visible loss. Lower the quality or the size.",
+        "Тяжелее оригинала: {n}. Оригинал сжат сильнее, чем этот формат может без видимых потерь. Уменьшите качество или размер.",
+    ],
     reduceToFit: ["Зменшити, щоб умістилось", "Resize to fit", "Уменьшить, чтобы влезло"],
     dots: [
         "Зелені точки показують, скільки важитиме кожен файл.",

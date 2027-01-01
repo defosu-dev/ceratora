@@ -83,7 +83,7 @@ export function ProcessingPanel({ run }: { run: BatchRun }) {
                                     ? format(t.logStart, { files: plural(locale, line.count!, t.fileCount), size: formatBytes(line.bytes!) })
                                     : line.kind === "failed"
                                       ? `${line.name} → ${t.logFailed}`
-                                      : `${line.name} → ${line.quality}% · ${formatBytes(line.bytes!)}`}
+                                      : `${line.name} → ${line.kept ? t.keptMark : `${line.quality}%`} · ${formatBytes(line.bytes!)}`}
                             </span>
                         </li>
                     ))}
