@@ -89,4 +89,4 @@ Ask questions and report bugs in [issues](https://github.com/defosu-dev/ceratora
 
 ## License
 
-UNLICENSED © [defosu-dev](https://github.com/defosu-dev). All rights reserved.
+[MIT](LICENSE) © [defosu-dev](https://github.com/defosu-dev)
