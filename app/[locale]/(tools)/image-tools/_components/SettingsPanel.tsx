@@ -109,7 +109,7 @@ import {
     useUi,
 } from "./uiState";
 
-/** A number field that only reports complete values. Empty means null. */
+/** A number field that only reports values in range. Empty means null, and up and down change it by 1 or 10. */
 function NumberField({
     value,
     onChange,
@@ -128,6 +128,7 @@ function NumberField({
     inputClassName?: string;
 }) {
     const [draft, setDraft] = useState<string | null>(null);
+    const clamp = (next: number) => Math.min(max, Math.max(min, next));
     return (
         <Field
             {...props}
@@ -140,7 +141,19 @@ function NumberField({
                 const next = Number(text);
                 if (next >= min && next <= max) onChange(next);
             }}
-            onBlur={() => setDraft(null)}
+            onKeyDown={(e) => {
+                if (e.key === "Enter") return e.currentTarget.blur();
+                const direction = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+                if (!direction || value === null) return;
+                e.preventDefault();
+                setDraft(null);
+                onChange(clamp(value + direction * (e.shiftKey ? 10 : 1)));
+            }}
+            onBlur={() => {
+                // Too small or too large a number becomes the closest one.
+                if (draft && clamp(Number(draft)) !== Number(draft)) onChange(clamp(Number(draft)));
+                setDraft(null);
+            }}
         />
     );
 }
@@ -755,7 +768,7 @@ function CornersSection() {
                 >
                     {t.radius}
                 </Label>
-                <BlockSlider label={t.radius} max={500} value={Math.min(500, radius)} onChange={setRadius} />
+                <BlockSlider curved label={t.radius} max={500} value={Math.min(500, radius)} onChange={setRadius} />
             </div>
             <ScopePicker
                 value={scope}
@@ -934,6 +947,18 @@ function DrawingSection() {
     const isText = paintTool === "text";
     const selected = isText ? strokes.find((stroke) => stroke.id === textId) : undefined;
     const size = isText ? (selected?.size ?? textSize) : paintSize;
+    const range = isText ? TEXT_SIZE : PAINT_SIZE;
+    // Shown and changed in whole pixels, kept as a part of the image's width.
+    const pixels = {
+        value: Math.max(1, Math.round(size * entry.width)),
+        min: Math.max(1, Math.round(range.min * entry.width)),
+        max: Math.max(2, Math.round(range.max * entry.width)),
+    };
+    const setPixels = (value: number | null) => {
+        if (value === null) return;
+        if (isText) setText({ size: value / entry.width });
+        else uiStore.set({ paintSize: value / entry.width });
+    };
     const color = selected?.color ?? paintColor;
     return (
         <>
@@ -954,15 +979,13 @@ function DrawingSection() {
             </div>
             {isText && <TextSettings text={selected?.text} />}
             <div>
-                <Label className="mb-1" right={<span className="font-mono text-[0.8125rem]">{Math.max(1, Math.round(size * entry.width))} px</span>}>
+                <Label
+                    className="mb-1"
+                    right={<NumberField label={`${t.size}, px`} suffix="px" {...pixels} onChange={setPixels} className="h-7 w-22" inputClassName="text-right" />}
+                >
                     {t.size}
                 </Label>
-                <BlockSlider
-                    label={t.size}
-                    {...(isText ? TEXT_SIZE : PAINT_SIZE)}
-                    value={size}
-                    onChange={(value) => (isText ? setText({ size: value }) : uiStore.set({ paintSize: value }))}
-                />
+                <BlockSlider curved label={t.size} {...pixels} onChange={setPixels} />
             </div>
             {paintTool !== "eraser" && (
                 <div>

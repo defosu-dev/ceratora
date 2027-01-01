@@ -350,7 +350,13 @@ export function Toggle({
     );
 }
 
-/** The segmented meter slider. */
+/** Positions of a curved slider, more than it has pixels. */
+const CURVE_STEPS = 2000;
+
+/**
+ * The segmented meter slider. A curved one gives small values more of the
+ * track: for sizes, where 20 or 21 matters and 600 or 610 doesn't.
+ */
 export function BlockSlider({
     value,
     min = 0,
@@ -359,23 +365,34 @@ export function BlockSlider({
     onChange,
     label,
     disabled,
+    curved,
 }: {
     value: number;
     min?: number;
     max?: number;
     step?: number;
+    curved?: boolean;
     onChange: (value: number) => void;
     label: string;
     disabled?: boolean;
 }) {
+    const range = max - min;
+    const clamped = Math.min(max, Math.max(min, value));
+    const fromPosition = (position: number) => min + Math.round(((position / CURVE_STEPS) ** 2 * range) / step) * step;
     return (
         <SliderPrimitive.Root
-            value={[value]}
-            min={min}
-            max={max}
-            step={step}
+            {...(curved
+                ? { value: [Math.sqrt((clamped - min) / range) * CURVE_STEPS], min: 0, max: CURVE_STEPS, step: 1 }
+                : { value: [value], min, max, step })}
             disabled={disabled}
-            onValueChange={([next]) => onChange(next)}
+            onValueChange={([next]) => onChange(curved ? fromPosition(next) : next)}
+            onKeyDown={(e) => {
+                const direction = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+                if (!curved || !direction) return;
+                // The keys count in real values, not in positions.
+                e.preventDefault();
+                onChange(Math.min(max, Math.max(min, clamped + direction * step * (e.shiftKey ? 10 : 1))));
+            }}
             className="relative flex h-6 w-full touch-none items-center select-none data-disabled:opacity-50"
         >
             <SliderPrimitive.Track className="relative h-3.5 w-full border border-line-2 bg-panel p-px">
@@ -386,6 +403,9 @@ export function BlockSlider({
             </SliderPrimitive.Track>
             <SliderPrimitive.Thumb
                 aria-label={label}
+                aria-valuemin={min}
+                aria-valuemax={max}
+                aria-valuenow={clamped}
                 className="block h-5 w-1 bg-tx outline-offset-2"
             />
         </SliderPrimitive.Root>
