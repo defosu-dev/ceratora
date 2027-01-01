@@ -1,6 +1,7 @@
 import { Chip } from "@/components/decor/core";
 import { Rain, Reticle, SignalEdge } from "@/components/decor/signal";
-import { Brackets, Tag } from "@/components/hud";
+import { Brackets } from "@/components/hud";
+import { Logo } from "@/components/logo";
 import { formatColor, getShades, parseColor } from "@/lib/code/color";
 import { fixJson, parseJson, printJson } from "@/lib/code/json";
 import { decodeJwt } from "@/lib/code/jwt";
@@ -265,10 +266,7 @@ export default async function HomePage({ params }: PageProps) {
                 <div className={cn(CONTENT, "relative z-10 grid pt-8 lg:pointer-events-none lg:min-h-[min(46rem,calc(100dvh-8rem))] lg:grid-cols-[minmax(0,35rem)_1fr] lg:items-center lg:py-12")}>
                     <div className="contents lg:pointer-events-auto lg:block">
                         <div>
-                            <Tag dot className="h-auto min-h-5 animate-rise whitespace-normal">
-                                {t.badge}
-                            </Tag>
-                            <h1 className="mt-4 animate-rise text-4xl leading-10 font-bold tracking-tighter text-balance [animation-delay:80ms] lg:mt-6 lg:text-[3.5rem] lg:leading-15">
+                            <h1 className="animate-rise text-4xl leading-10 font-bold tracking-tighter text-balance lg:text-[3.5rem] lg:leading-15">
                                 {t.title}
                             </h1>
                             <p className="mt-4 max-w-120 animate-rise text-[0.9375rem] leading-6 text-tx-2 [animation-delay:160ms] lg:mt-5 lg:text-[1.0625rem] lg:leading-[1.65rem]">
@@ -491,7 +489,7 @@ export default async function HomePage({ params }: PageProps) {
                                 <th className="label w-[36%] px-2.5 text-[0.625rem] font-semibold text-tx-3 sm:px-5">{t.feature}</th>
                                 <th className="relative w-[36%] bg-card px-2.5 font-bold sm:px-5">
                                     <span className="flex items-center gap-1.5 sm:gap-2.5">
-                                        <Image src="/logo.svg" alt="" width={24} height={24} unoptimized className="rounded-sm" />
+                                        <Logo className="size-5" />
                                         Ceratora
                                     </span>
                                 </th>
@@ -571,7 +569,7 @@ export default async function HomePage({ params }: PageProps) {
                 <div className={cn(CONTENT, "grid grid-cols-2 gap-x-6 gap-y-9 py-10 lg:gap-x-10 lg:grid-cols-[2fr_1fr_1fr_0.7fr] lg:py-12")}>
                     <div className="max-lg:col-span-2">
                         <p className="flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-tight">
-                            <Image src="/logo.svg" alt="" width={32} height={32} unoptimized className="rounded-md" />
+                            <Logo className="size-7" />
                             Ceratora
                         </p>
                         <p className="mt-4 max-w-70 text-[0.8125rem] leading-5 text-tx-3">{t.footer}</p>

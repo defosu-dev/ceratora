@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/logo";
 import { Brackets, HudButton, IconButton, Kbd, Segmented, Tag } from "@/components/hud";
 import {
     DropdownMenu,
@@ -28,7 +29,6 @@ import {
     WifiOff,
     X,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
@@ -307,15 +307,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                     aria-label={`Ceratora, ${t.home}`}
                     className={cn("flex items-center gap-2.5 pr-3 lg:w-41.5 lg:pr-0", isTool && "lg:border-r lg:border-line-2")}
                 >
-                    <Image
-                        src="/logo.svg"
-                        unoptimized
-                        alt=""
-                        width={32}
-                        height={32}
-                        className="shrink-0 rounded-md"
-                        priority
-                    />
+                    <Logo className="size-7" />
                     <span className="hidden text-[1.0625rem] font-semibold tracking-tight lg:inline">
                         Ceratora
                     </span>
