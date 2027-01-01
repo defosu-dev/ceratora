@@ -41,7 +41,7 @@ const WARM_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /** Big modules are saved when they are first used instead. */
 const BUILD_FILE = /static\/(?:chunks|media)\/[\w./~-]+?\.(?:js|mjs|css|woff2)/g;
 
-const STATIC_PUBLIC_PREFIXES = ["/icons/", "/libarchive/", "/home/"];
+const STATIC_PUBLIC_PREFIXES = ["/icons/", "/libarchive/", "/home/", "/samples/"];
 const STATIC_PUBLIC_EXACT = new Set([
     "/offline.html",
     "/manifest.webmanifest",

@@ -5,11 +5,24 @@ import { CODE_TOOLS, getToolNumber } from "@/lib/code/tools";
 import { LOCALES } from "@/lib/i18n";
 import { shellMessages } from "@/lib/i18n/shell";
 import { cn } from "@/lib/utils";
-import { ArrowRight, ImageIcon, type LucideIcon, Search } from "lucide-react";
+import { ArrowRight, type LucideIcon, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { isGoal, startGoal } from "../(tools)/image-tools/_components/uiState";
 import { useAppProvider } from "./AppProvider";
+import { IMAGE_ROWS } from "./toolRows";
 import { useText } from "./useText";
+
+/** Other words people type for the image tools. */
+const IMAGE_KEYWORDS: Record<string, string> = {
+    convert: "heic avif gif svg jpeg конвертація перетворити формат преобразовать",
+    compress: "size kb optimize зменшити вага кб оптимізувати уменьшить вес оптимизировать",
+    resize: "scale crop cut ширина висота кадр масштаб высота",
+    rename: "name назва ім'я имя название",
+    corners: "radius round радіус круглі круглые радиус",
+    background: "transparent cutout вирізати прозорий прозрачный вырезать",
+    draw: "text arrow line eraser brush підпис стрілка пензель подпись стрелка кисть",
+};
 
 interface Hit {
     href: string;
@@ -68,14 +81,16 @@ export function ToolSearch({
             .toLowerCase(),
     }));
     if (withImages) {
-        all.unshift({
-            href: `/${locale}/image-tools`,
-            num: "00",
-            icon: ImageIcon,
-            name: t.images,
-            summary: "WebP, PNG, JPEG",
-            haystack: `${shellMessages.images.join(" ")} webp png jpeg jpg svg фон стиснути сжать compress crop resize background convert`.toLowerCase(),
-        });
+        all.unshift(
+            ...IMAGE_ROWS.map(({ path, icon, title, hint }) => ({
+                href: `/${locale}${path}`,
+                num: "",
+                icon,
+                name: title[index],
+                summary: hint[index],
+                haystack: [...shellMessages.images, ...title, ...hint, IMAGE_KEYWORDS[path.split("#")[1]]].join(" ").toLowerCase(),
+            })),
+        );
     }
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const hits = all.filter((hit) =>
@@ -88,6 +103,9 @@ export function ToolSearch({
         setQuery("");
         inputRef.current?.blur();
         onPick?.();
+        // The address alone isn't enough when the editor is already open.
+        const goal = hit.href.split("#")[1] ?? "";
+        if (isGoal(goal)) startGoal(goal);
         router.push(hit.href);
     };
 
@@ -134,7 +152,11 @@ export function ToolSearch({
                     onKeyDown={onKeyDown}
                     className="w-full min-w-0 bg-transparent text-xs outline-none placeholder:text-tx-3"
                 />
-                {shortcut && <Kbd>Ctrl K</Kbd>}
+                {shortcut && (
+                    <span className="hidden lg:inline">
+                        <Kbd>Ctrl K</Kbd>
+                    </span>
+                )}
             </label>
             {open && (
                 <ul
@@ -158,9 +180,11 @@ export function ToolSearch({
                                 i === current && "bg-raise",
                             )}
                         >
-                            <span className="label w-4.5 text-[0.625rem] text-tx-3">
-                                {hit.num}
-                            </span>
+                            {!withImages && (
+                                <span className="label w-4.5 text-[0.625rem] text-tx-3">
+                                    {hit.num}
+                                </span>
+                            )}
                             <hit.icon className="size-4 shrink-0 text-tx-2" />
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-sm">

@@ -13,9 +13,25 @@ export type SectionId =
     | "background"
     | "drawing";
 
+/** What someone came to do; the address of each image tool ends with one. */
+export type Goal = "convert" | "compress" | "resize" | "rename" | "corners" | "background" | "draw";
+
+const GOAL_SECTIONS: Record<Goal, SectionId> = {
+    convert: "output",
+    compress: "output",
+    resize: "size",
+    rename: "names",
+    corners: "corners",
+    background: "background",
+    draw: "drawing",
+};
+export const isGoal = (value: string): value is Goal => value in GOAL_SECTIONS;
+
 /** What is open or picked in the workspace; not part of the batch itself. */
 interface UiState {
     section: SectionId | null;
+    /** Waits here until there is an image to work on. */
+    goal: Goal | null;
     cropScope: Scope;
     radiusScope: Scope;
     paintTool: PaintTool;
@@ -35,6 +51,7 @@ interface UiState {
 
 export const uiStore = createStore<UiState>({
     section: "output",
+    goal: null,
     cropScope: "one",
     radiusScope: "selected",
     paintTool: "brush",
@@ -97,6 +114,22 @@ export function openTool(tool: Tool, paintTool?: PaintTool) {
     if (tool === "crop") uiStore.set({ section: "size", sheetOpen: false });
     if (tool === "draw") {
         uiStore.set({ section: "drawing", sheetOpen: false, ...(paintTool && { paintTool, textId: null }) });
+    }
+}
+
+/** Opens what the goal needs, now or as soon as there are images. */
+export function startGoal(goal: Goal | null) {
+    if (imageStore.get().entries.length === 0) {
+        uiStore.set({ goal });
+        return;
+    }
+    uiStore.set({ goal: null });
+    if (goal === null) return;
+    if (goal === "resize") openTool("crop");
+    else if (goal === "draw") openTool("draw");
+    else {
+        openTool("preview");
+        uiStore.set({ section: GOAL_SECTIONS[goal], sheetOpen: true });
     }
 }
 

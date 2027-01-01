@@ -18,7 +18,7 @@ import {
 import type { Text } from "@/lib/i18n";
 
 export interface ToolRow {
-    /** After the language in the address. */
+    /** After the language in the address. The part after # opens that tool. */
     path: string;
     icon: LucideIcon;
     title: Text;
@@ -30,43 +30,43 @@ const IMAGES = "/image-tools";
 /** What people search for, in the words they use. */
 export const IMAGE_ROWS: ToolRow[] = [
     {
-        path: IMAGES,
+        path: `${IMAGES}#convert`,
         icon: Repeat,
         title: ["Конвертер у WebP, PNG або JPG", "Convert to WebP, PNG or JPG", "Конвертер в WebP, PNG или JPG"],
         hint: ["Змінити формат багатьох файлів одразу", "Change the format of many files at once", "Изменить формат многих файлов сразу"],
     },
     {
-        path: IMAGES,
+        path: `${IMAGES}#compress`,
         icon: Minimize2,
         title: ["Стиснути зображення", "Compress images", "Сжать изображения"],
         hint: ["До потрібного розміру або з автоматичною якістю", "Pick a target size, or let Auto choose the quality", "До нужного размера или с автоматическим качеством"],
     },
     {
-        path: IMAGES,
+        path: `${IMAGES}#resize`,
         icon: Scaling,
         title: ["Змінити розмір і обрізати", "Resize and crop", "Изменить размер и обрезать"],
         hint: ["У пікселях, з будь-якими пропорціями", "By pixels, any ratio", "В пикселях, с любыми пропорциями"],
     },
     {
-        path: IMAGES,
+        path: `${IMAGES}#rename`,
         icon: FilePenLine,
         title: ["Перейменувати файли", "Rename files", "Переименовать файлы"],
         hint: ["По одному або всі за шаблоном", "One by one, or a prefix and suffix for all", "По одному или все по шаблону"],
     },
     {
-        path: IMAGES,
+        path: `${IMAGES}#corners`,
         icon: SquareRoundCorner,
         title: ["Заокруглити кути", "Round corners", "Скруглить углы"],
         hint: ["Радіус у пікселях, прозорі краї", "Radius in pixels, transparent edges", "Радиус в пикселях, прозрачные края"],
     },
     {
-        path: IMAGES,
+        path: `${IMAGES}#background`,
         icon: Eraser,
         title: ["Видалити фон", "Remove background", "Удалить фон"],
         hint: ["Модель працює на вашому пристрої", "The model runs on your device", "Модель работает на вашем устройстве"],
     },
     {
-        path: IMAGES,
+        path: `${IMAGES}#draw`,
         icon: Brush,
         title: ["Малювати й підписувати", "Draw and annotate", "Рисовать и подписывать"],
         hint: ["Текст, позначки, лінії й ластик", "Text, marks, lines and an eraser", "Текст, пометки, линии и ластик"],

@@ -26,7 +26,7 @@ import { FileTray } from "./FileTray";
 import { SettingsPanel } from "./SettingsPanel";
 import { Stage } from "./Stage";
 import { SummaryBar } from "./SummaryBar";
-import { openTool, resizeBrush, uiStore, useUi } from "./uiState";
+import { isGoal, openTool, resizeBrush, startGoal, uiStore, useUi } from "./uiState";
 
 interface LaunchParams {
     targetURL?: string;
@@ -128,7 +128,7 @@ export function ImageWorkspace() {
     const isFocused =
         useImageStore((state) => state.tool === "crop" || state.tool === "draw") &&
         phase === "edit";
-    const { add, pasteFromClipboard } = useAddFiles();
+    const { add, addSamples, pasteFromClipboard } = useAddFiles();
     const inputRef = useRef<HTMLInputElement>(null);
     const [dragging, setDragging] = useState(false);
     const dragDepth = useRef(0);
@@ -142,6 +142,21 @@ export function ImageWorkspace() {
         addRef.current = add;
         shareLost.current = t.shareLost;
     }, [add, t]);
+
+    // A link to one tool, such as #background.
+    useEffect(() => {
+        const readGoal = () => {
+            const goal = location.hash.slice(1);
+            if (isGoal(goal)) startGoal(goal);
+        };
+        readGoal();
+        window.addEventListener("hashchange", readGoal);
+        return () => window.removeEventListener("hashchange", readGoal);
+    }, []);
+    useEffect(() => {
+        const { goal } = uiStore.get();
+        if (!isEmpty && goal) startGoal(goal);
+    }, [isEmpty]);
 
     // Photos sent here with "Share" on a phone.
     useEffect(() => {
@@ -221,7 +236,7 @@ export function ImageWorkspace() {
             />
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 {isEmpty ? (
-                    <EmptyState onChoose={choose} onPaste={pasteFromClipboard} dragging={dragging} />
+                    <EmptyState onChoose={choose} onPaste={pasteFromClipboard} onSample={(sample) => addSamples([sample])} dragging={dragging} />
                 ) : phase === "results" ? (
                     <ResultsView
                         onCompare={() => {
@@ -232,7 +247,7 @@ export function ImageWorkspace() {
                 ) : (
                     <Stage />
                 )}
-                <div className={cn((isEmpty || phase === "results" || isFocused) && "hidden lg:block")}>
+                <div className={cn(isEmpty ? "hidden" : (phase === "results" || isFocused) && "hidden lg:block")}>
                     <FileTray onAdd={choose} />
                 </div>
             </div>

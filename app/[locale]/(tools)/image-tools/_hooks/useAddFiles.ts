@@ -4,6 +4,7 @@ import { useText } from "@/app/[locale]/_components/useText";
 import { format } from "@/lib/i18n";
 import { imageMessages } from "@/lib/i18n/image";
 import { type IncomingFile, isArchive, toIncoming } from "@/lib/image/import";
+import { getSample, type Sample } from "@/lib/image/samples";
 import { addFiles } from "@/lib/image/store";
 import { useCallback } from "react";
 import { toast } from "react-toastify";
@@ -50,5 +51,17 @@ export function useAddFiles() {
         }
     }, [add, t]);
 
-    return { add, pasteFromClipboard };
+    /** Photos to try the tools on. */
+    const addSamples = useCallback(
+        async (samples: Sample[]) => {
+            try {
+                await add(toIncoming(await Promise.all(samples.map(getSample))));
+            } catch {
+                toast.error(t.sampleFailed);
+            }
+        },
+        [add, t],
+    );
+
+    return { add, addSamples, pasteFromClipboard };
 }
