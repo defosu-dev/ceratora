@@ -4,12 +4,13 @@ import type { Metadata } from "next";
 import { SITE_NAME } from "./site";
 import { DEFAULT_LOCALE, type Locale, LOCALES } from "./i18n";
 
-/** Public address, set on the server that builds the site. */
-export const SITE_URL =
+/** Public address, set on the server that builds the site. A slash at its end would double in every link. */
+export const SITE_URL = (
     process.env.NEXT_PUBLIC_SITE_URL ??
     (process.env.VERCEL_PROJECT_PRODUCTION_URL
         ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-        : "http://localhost:3000");
+        : "http://localhost:3000")
+).replace(/\/+$/, "");
 
 const OG_LOCALES: Record<Locale, string> = {
     uk: "uk_UA",

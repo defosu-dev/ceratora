@@ -4,7 +4,7 @@ import { codeMessages } from "@/lib/i18n/code";
 import { homeMessages } from "@/lib/i18n/home";
 import { imageMessages } from "@/lib/i18n/image";
 import { getFullTitle } from "@/lib/seo";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const PAGES: [name: string, title: Text, description: Text][] = [
     ["home", homeMessages.metaTitle, homeMessages.metaDescription],
@@ -26,4 +26,12 @@ describe.each(PAGES)("search texts of %s", (_, title, description) => {
 it("no two pages share a title or a description", () => {
     const texts = PAGES.flatMap(([, title, description]) => [...title, ...description]);
     expect(new Set(texts).size).toBe(texts.length);
+});
+
+it("drops the slash at the end of the site address", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://example.com/");
+    vi.resetModules();
+    const { SITE_URL } = await import("@/lib/seo");
+    vi.unstubAllEnvs();
+    expect(SITE_URL).toBe("https://example.com");
 });
