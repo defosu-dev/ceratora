@@ -1,6 +1,6 @@
 # Ceratora
 
-![Ceratora image editor comparing a photo before and after compression](public/home/app-en-dark.webp)
+![Ceratora image editor comparing a photo before and after compression](.github/screenshot.webp)
 
 Image and code tools that run in your browser. Your files are never uploaded.
 
