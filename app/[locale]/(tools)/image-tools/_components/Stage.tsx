@@ -61,7 +61,7 @@ export function getFormatName(file: File) {
 type Drawable = ImageBitmap | OffscreenCanvas;
 
 /** Shows an image that is already in memory. */
-function Pixels({ image, alt, className }: { image: Drawable; alt: string; className?: string }) {
+function Pixels({ image, alt, className, onAnimationEnd }: { image: Drawable; alt: string; className?: string; onAnimationEnd?: () => void }) {
     const ref = useRef<HTMLCanvasElement>(null);
     useEffect(() => {
         const canvas = ref.current;
@@ -70,7 +70,7 @@ function Pixels({ image, alt, className }: { image: Drawable; alt: string; class
         canvas.height = image.height;
         canvas.getContext("2d")!.drawImage(image, 0, 0);
     }, [image]);
-    return <canvas ref={ref} role="img" aria-label={alt} className={cn("absolute inset-0 size-full", className)} />;
+    return <canvas ref={ref} role="img" aria-label={alt} onAnimationEnd={onAnimationEnd} className={cn("absolute inset-0 size-full", className)} />;
 }
 
 function useElementSize() {
@@ -266,7 +266,6 @@ export function Stage() {
     // The pixels for the current tool, computed from the screen-sized copy.
     const shown = useMemo<Drawable | null>(() => {
         if (!photo || !options) return null;
-        if (options.background.removed && !cutout && !removeFailed) return photo;
         if (tool === "draw") {
             return compose(photo, cutout, { ...options, strokes: [] }, scale);
         }
@@ -274,7 +273,18 @@ export function Stage() {
         return tool === "crop" ? composed : finish(composed, options, scale);
         // optionsKey stands for options.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [photo, cutout, optionsKey, tool, scale, removeFailed]);
+    }, [photo, cutout, optionsKey, tool, scale]);
+
+    // When the background goes or returns, the picture before it stays for a
+    // moment. The subject is the same in both, so only the background moves.
+    const isCut = Boolean(options?.background.removed && cutout);
+    const [last, setLast] = useState({ id: entry?.id, isCut, shown });
+    const [leaving, setLeaving] = useState<Drawable | null>(null);
+    if (last.shown !== shown || last.isCut !== isCut) {
+        setLast({ id: entry?.id, isCut, shown });
+        const isSwitch = last.isCut !== isCut && last.id === entry?.id && tool === "preview";
+        setLeaving(isSwitch && shown && last.shown?.width === shown.width && last.shown.height === shown.height ? last.shown : null);
+    }
 
     const needsBefore = tool === "compare" || peeking;
     const before = useMemo<Drawable | null>(
@@ -441,16 +451,39 @@ export function Stage() {
                                     />
                                 ) : (
                                     tool !== "crop" &&
-                                    shown && <Pixels image={peeking && before ? before : shown} alt={entry.file.name} />
+                                    shown && (
+                                        <>
+                                            {leaving && !isCut && <Pixels image={leaving} alt="" />}
+                                            <Pixels
+                                                image={peeking && before ? before : shown}
+                                                alt={entry.file.name}
+                                                className={cn(leaving && !isCut && "wipe-in")}
+                                                onAnimationEnd={() => setLeaving(null)}
+                                            />
+                                            {leaving && isCut && !peeking && (
+                                                <Pixels image={leaving} alt="" className="wipe-out" onAnimationEnd={() => setLeaving(null)} />
+                                            )}
+                                        </>
+                                    )
                                 )}
-                                {isRemoving && (
-                                    <span className="absolute inset-0 flex items-center justify-center bg-black/50">
-                                        <span className="label flex items-center gap-2 bg-black/75 px-3 py-2 text-white">
-                                            <Loader2 className="size-4 animate-spin" />
-                                            {t.removingBg}
-                                        </span>
+                                <span
+                                    aria-hidden={!isRemoving}
+                                    className={cn(
+                                        "pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden bg-black/35 transition-[opacity,visibility] duration-500 ease-out",
+                                        !isRemoving && "invisible opacity-0",
+                                    )}
+                                >
+                                    <i
+                                        className={cn(
+                                            "absolute inset-y-0 left-0 w-1/2 bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.22),transparent)]",
+                                            isRemoving && "animate-[glow_2.4s_ease-in-out_infinite]",
+                                        )}
+                                    />
+                                    <span className="label relative flex items-center gap-2 bg-black/75 px-3 py-2 text-white">
+                                        <Loader2 className={cn("size-4", isRemoving && "animate-spin")} />
+                                        {t.removingBg}
                                     </span>
-                                )}
+                                </span>
                                 {running && (
                                     <>
                                         <i className="absolute inset-0 bg-black/30" />

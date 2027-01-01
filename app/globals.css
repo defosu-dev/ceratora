@@ -309,6 +309,23 @@
   25%, 35% { --split: var(--low, 4); }
   65%, 80% { --split: var(--high, 96); }
 }
+/*
+ * The photo slides off the cut-out while the picture on it slides back by as
+ * much, so it stands still. Only transforms: the graphics card does it all.
+ * It never stops in the middle, where the loop starts over.
+ */
+@keyframes peel {
+  0% { transform: translateX(-50%); animation-timing-function: cubic-bezier(0.39, 0.575, 0.565, 1); }
+  22%, 30% { transform: translateX(0); animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95); }
+  70%, 78% { transform: translateX(-112%); animation-timing-function: cubic-bezier(0.47, 0, 0.745, 0.715); }
+  100% { transform: translateX(-50%); }
+}
+@keyframes peel-back {
+  0% { transform: translateX(50%); animation-timing-function: cubic-bezier(0.39, 0.575, 0.565, 1); }
+  22%, 30% { transform: translateX(0); animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95); }
+  70%, 78% { transform: translateX(112%); animation-timing-function: cubic-bezier(0.47, 0, 0.745, 0.715); }
+  100% { transform: translateX(50%); }
+}
 @keyframes roll {
   0%, 14% { transform: translateY(0); }
   18%, 31% { transform: translateY(-16.666%); }
@@ -366,11 +383,38 @@
   animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
   animation-fill-mode: both;
 }
+.demo-loop,
 .group:hover .demo {
   animation-iteration-count: infinite;
 }
 [data-live="false"] .demo {
   animation-name: none !important;
+}
+
+/* The background of a photo melts away, or comes back, behind a soft edge. */
+@property --wipe {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@keyframes wipe {
+  from { --wipe: 0%; }
+  to { --wipe: 140%; }
+}
+.wipe-out,
+.wipe-in {
+  animation: wipe 1100ms cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+.wipe-out {
+  mask-image: linear-gradient(100deg, transparent calc(var(--wipe) - 40%), #000 var(--wipe));
+}
+.wipe-in {
+  mask-image: linear-gradient(100deg, #000 calc(var(--wipe) - 40%), transparent var(--wipe));
+}
+/* Light that passes over a photo while the model works on it. */
+@keyframes glow {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(200%); }
 }
 
 /* Blocks rise as they scroll in. Without support they are just there. */

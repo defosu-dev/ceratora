@@ -42,17 +42,14 @@ function Tile({ row, locale, className, children }: { row: ToolRow; locale: Loca
 
 function BackgroundDemo() {
     return (
-        <div className="checker demo absolute inset-0 animate-[sweep_7s]" style={{ "--split": 50, "--low": 0, "--high": 100 } as CSSProperties}>
+        <div className="checker absolute inset-0">
             <Image src="/home/cutout.webp" alt="" width={900} height={1126} unoptimized className={cn(FILL, "object-[50%_70%]")} />
-            <Image
-                src="/home/product.webp"
-                alt=""
-                width={1200}
-                height={1502}
-                unoptimized
-                className={cn(FILL, "object-[50%_70%] [clip-path:inset(0_calc(100%-var(--split)*1%)_0_0)]")}
-            />
-            <i className="absolute inset-y-0 left-[calc(var(--split)*1%)] w-0.5 bg-acc shadow-[0_0_20px_3px_rgb(255_91_31/0.5)]" />
+            {/* Goes on without a break: stopping it midway would be a jump. */}
+            <div className="demo demo-loop absolute inset-0 animate-[peel_9s] overflow-hidden will-change-transform [mask-image:linear-gradient(90deg,#000_88%,transparent)] [transform:translateX(-50%)]">
+                <div className="demo demo-loop absolute inset-0 animate-[peel-back_9s] will-change-transform [transform:translateX(50%)]">
+                    <Image src="/home/product.webp" alt="" width={1200} height={1502} unoptimized className={cn(FILL, "object-[50%_70%]")} />
+                </div>
+            </div>
         </div>
     );
 }
