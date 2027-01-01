@@ -75,6 +75,8 @@ export function ToolPalette({
     const t = useText(imageMessages);
     const tool = useImageStore((state) => state.tool);
     const locked = useImageStore((state) => state.phase !== "edit");
+    /** Finished images are only looked at. */
+    const viewOnly = useImageStore((state) => state.phase === "results");
     const paintTool = useUi((state) => state.paintTool);
     /** These have their own buttons; the brush and lines share one. */
     const own = paintTool === "eraser" || paintTool === "text";
@@ -92,34 +94,38 @@ export function ToolPalette({
                 className,
             )}
         >
-            {tools.map(({ id, icon, label, key }) => (
-                <PaletteButton
-                    key={id}
-                    icon={icon}
-                    label={label}
-                    shortcut={key}
-                    active={tool === id && !locked && !(id === "draw" && own)}
-                    disabled={locked}
-                    onClick={() => openTool(id, id === "draw" && own ? "brush" : undefined)}
-                />
-            ))}
-            <PaletteButton
-                icon={Type}
-                label={t.text}
-                shortcut="T"
-                active={tool === "draw" && paintTool === "text" && !locked}
-                disabled={locked}
-                onClick={() => openTool("draw", "text")}
-            />
-            <PaletteButton
-                icon={Eraser}
-                label={t.eraser}
-                shortcut="E"
-                active={tool === "draw" && paintTool === "eraser" && !locked}
-                disabled={locked}
-                onClick={() => openTool("draw", "eraser")}
-            />
-            <i className="mx-1 h-6 w-px bg-line-2 lg:mx-0 lg:my-1 lg:h-px lg:w-6" />
+            {!viewOnly && (
+                <>
+                    {tools.map(({ id, icon, label, key }) => (
+                        <PaletteButton
+                            key={id}
+                            icon={icon}
+                            label={label}
+                            shortcut={key}
+                            active={tool === id && !locked && !(id === "draw" && own)}
+                            disabled={locked}
+                            onClick={() => openTool(id, id === "draw" && own ? "brush" : undefined)}
+                        />
+                    ))}
+                    <PaletteButton
+                        icon={Type}
+                        label={t.text}
+                        shortcut="T"
+                        active={tool === "draw" && paintTool === "text" && !locked}
+                        disabled={locked}
+                        onClick={() => openTool("draw", "text")}
+                    />
+                    <PaletteButton
+                        icon={Eraser}
+                        label={t.eraser}
+                        shortcut="E"
+                        active={tool === "draw" && paintTool === "eraser" && !locked}
+                        disabled={locked}
+                        onClick={() => openTool("draw", "eraser")}
+                    />
+                    <i className="mx-1 h-6 w-px bg-line-2 lg:mx-0 lg:my-1 lg:h-px lg:w-6" />
+                </>
+            )}
             <PaletteButton icon={ZoomIn} label={t.zoomIn} onClick={() => onZoom(zoom * 1.25)} />
             <PaletteButton icon={ZoomOut} label={t.zoomOut} onClick={() => onZoom(zoom / 1.25)} />
             <PaletteButton icon={Maximize2} label={t.zoomFit} onClick={onFit} />

@@ -14,7 +14,6 @@ import {
     type BatchRun,
     getRunProgress,
     type Result,
-    setActive,
     setSettings,
     useImageStore,
 } from "@/lib/image/store";
@@ -22,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { ArrowLeft, ArrowRight, Check, Columns2, Cpu, Download, FileArchive, Files, Folder } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { getFormatName } from "./Stage";
+import { reviewResult } from "./uiState";
 
 const sum = (results: Result[], pick: (result: Result) => number) =>
     results.reduce((total, result) => total + pick(result), 0);
@@ -174,7 +174,7 @@ export function ResultsPanel() {
 }
 
 /** The table of finished files in the work area. */
-export function ResultsView({ onCompare }: { onCompare: (id: string) => void }) {
+export function ResultsView() {
     const { locale } = useAppProvider();
     const t = useText(imageMessages);
     const results = useImageStore((state) => state.results);
@@ -234,10 +234,7 @@ export function ResultsView({ onCompare }: { onCompare: (id: string) => void }) 
                             <button
                                 type="button"
                                 aria-label={`${t.compareWith}: ${result.name}`}
-                                onClick={() => {
-                                    setActive(result.id);
-                                    onCompare(result.id);
-                                }}
+                                onClick={() => reviewResult(result.id)}
                                 className="absolute inset-0 rounded-md"
                             />
                             <span className={cn("label hidden text-[0.625rem] lg:block", result.id === activeId ? "text-acc-tx" : "text-tx-3")}>
@@ -271,10 +268,7 @@ export function ResultsView({ onCompare }: { onCompare: (id: string) => void }) 
                                     icon={Columns2}
                                     label={t.compareWith}
                                     className="hidden lg:inline-flex"
-                                    onClick={() => {
-                                        setActive(result.id);
-                                        onCompare(result.id);
-                                    }}
+                                    onClick={() => reviewResult(result.id)}
                                 />
                                 <IconButton
                                     icon={Download}

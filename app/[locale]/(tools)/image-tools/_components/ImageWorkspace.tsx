@@ -5,7 +5,6 @@ import { imageMessages } from "@/lib/i18n/image";
 import { getTransferFiles } from "@/lib/image/clipboard";
 import { ACCEPT, readTransfer, toIncoming } from "@/lib/image/import";
 import {
-    backToEditing,
     cancelBatch,
     imageStore,
     loadSettings,
@@ -51,6 +50,7 @@ function useShortcuts() {
                 if (e.key === "Escape") cancelBatch();
                 return;
             }
+            if (phase === "results" && e.key === "Escape") uiStore.set({ reviewing: false });
             if (phase !== "edit" || entries.length === 0) return;
 
             if (e.ctrlKey || e.metaKey) {
@@ -124,6 +124,7 @@ export function ImageWorkspace() {
     const run = useImageStore((state) => state.run);
     const isEmpty = useImageStore((state) => state.entries.length === 0);
     const sheetOpen = useUi((state) => state.sheetOpen);
+    const reviewing = useUi((state) => state.reviewing);
     /** On small screens cropping and drawing get the room of the tray. */
     const isFocused =
         useImageStore((state) => state.tool === "crop" || state.tool === "draw") &&
@@ -189,7 +190,7 @@ export function ImageWorkspace() {
     }, []);
 
     const process = async () => {
-        uiStore.set({ sheetOpen: false, renamingId: null });
+        uiStore.set({ sheetOpen: false, renamingId: null, reviewing: false });
         const outcome = await processBatch();
         if (outcome === "cancelled") toast.info(t.cancelled);
         if (outcome === "failed") toast.error(t.allFailed);
@@ -237,17 +238,12 @@ export function ImageWorkspace() {
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 {isEmpty ? (
                     <EmptyState onChoose={choose} onPaste={pasteFromClipboard} onSample={(sample) => addSamples([sample])} dragging={dragging} />
-                ) : phase === "results" ? (
-                    <ResultsView
-                        onCompare={() => {
-                            backToEditing();
-                            openTool("compare");
-                        }}
-                    />
+                ) : phase === "results" && !reviewing ? (
+                    <ResultsView />
                 ) : (
                     <Stage />
                 )}
-                <div className={cn(isEmpty ? "hidden" : (phase === "results" || isFocused) && "hidden lg:block")}>
+                <div className={cn(isEmpty ? "hidden" : ((phase === "results" && !reviewing) || isFocused) && "hidden lg:block")}>
                     <FileTray onAdd={choose} />
                 </div>
             </div>

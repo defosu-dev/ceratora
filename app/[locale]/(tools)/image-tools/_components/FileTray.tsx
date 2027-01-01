@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { ArrowRight, Check, Loader2, PenLine, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { getTotals } from "./totals";
-import { uiStore, useUi } from "./uiState";
+import { reviewResult, uiStore, useUi } from "./uiState";
 
 function RenameInput({ entry, base }: { entry: Entry; base: string }) {
     const t = useText(imageMessages);
@@ -110,8 +110,8 @@ function FileCard({ entry, index }: { entry: Entry; index: number }) {
                     type="button"
                     aria-label={entry.file.name}
                     aria-current={isCurrent}
-                    disabled={running}
-                    onClick={() => setActive(entry.id)}
+                    disabled={running || (phase === "results" && !result)}
+                    onClick={() => (result ? reviewResult(entry.id) : setActive(entry.id))}
                     onDoubleClick={() => phase === "edit" && startRename()}
                     className="absolute inset-0 rounded-md"
                 />

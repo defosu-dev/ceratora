@@ -1,6 +1,6 @@
 "use client";
 
-import { getActive, imageStore, type Scope, setTool, type Tool, updateStroke } from "@/lib/image/store";
+import { getActive, imageStore, type Scope, setActive, setTool, type Tool, updateStroke } from "@/lib/image/store";
 import { TEXT_SIZE } from "@/lib/image/text";
 import type { PaintStroke, PaintTool, TextStyle } from "@/lib/image/types";
 import { createStore, useStore } from "@/lib/store";
@@ -47,6 +47,8 @@ interface UiState {
     peeking: boolean;
     /** The settings sheet on small screens. */
     sheetOpen: boolean;
+    /** A finished image is open next to its original; the results stay. */
+    reviewing: boolean;
 }
 
 export const uiStore = createStore<UiState>({
@@ -63,6 +65,7 @@ export const uiStore = createStore<UiState>({
     renamingId: null,
     peeking: false,
     sheetOpen: false,
+    reviewing: false,
 });
 
 export const useUi = <R>(select: (state: UiState) => R) =>
@@ -115,6 +118,12 @@ export function openTool(tool: Tool, paintTool?: PaintTool) {
     if (tool === "draw") {
         uiStore.set({ section: "drawing", sheetOpen: false, ...(paintTool && { paintTool, textId: null }) });
     }
+}
+
+/** Opens a finished image next to its original, without leaving the results. */
+export function reviewResult(id: string) {
+    setActive(id);
+    uiStore.set({ reviewing: true });
 }
 
 /** Opens what the goal needs, now or as soon as there are images. */

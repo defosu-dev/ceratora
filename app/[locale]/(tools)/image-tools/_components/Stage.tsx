@@ -3,7 +3,7 @@
 import { useAppProvider } from "@/app/[locale]/_components/AppProvider";
 import { useText } from "@/app/[locale]/_components/useText";
 import { Brackets, HudButton, Kbd, Tag } from "@/components/hud";
-import { formatBytes, formatChange, getChange } from "@/lib/files";
+import { downloadBlob, formatBytes, formatChange, getChange } from "@/lib/files";
 import { format } from "@/lib/i18n";
 import { imageMessages } from "@/lib/i18n/image";
 import { shellMessages } from "@/lib/i18n/shell";
@@ -26,12 +26,14 @@ import type { RenderOptions } from "@/lib/image/types";
 import { Ruler } from "@/components/hud/ruler";
 import { cn } from "@/lib/utils";
 import {
+    ArrowLeft,
     ArrowLeftRight,
     ArrowRight,
     Brush,
     Type,
     Check,
     Columns2,
+    Download,
     Loader2,
     type LucideIcon,
     Move,
@@ -246,7 +248,9 @@ export function Stage() {
 
     const running = phase === "processing" && run !== null;
     const entry: Entry | null = running ? (entries.find((e) => e.id === run.current) ?? active) : active;
-    const tool = running ? "preview" : chosenTool;
+    /** A finished image, opened from the list of results. */
+    const result = useImageStore((state) => state.results.find((item) => item.id === entry?.id));
+    const tool = running ? "preview" : result ? "compare" : chosenTool;
 
     const { photo, cutout, isRemoving, removeFailed, retry } = usePreviewImages(entry);
     const [headRef, head] = useElementSize();
@@ -361,6 +365,12 @@ export function Stage() {
               : "";
     const change = estimate ? getChange(entry.file.size, estimate.blob.size) : 0;
 
+    const downloadButton = result && (
+        <HudButton size="sm" icon={Download} onClick={() => downloadBlob(result.blob, result.name)}>
+            {t.download}
+        </HudButton>
+    );
+
     return (
         <div className="stage relative min-h-0 flex-1 overflow-hidden">
             <ToolPalette
@@ -374,8 +384,13 @@ export function Stage() {
                 className="pointer-events-none absolute inset-x-0 top-0 z-10 flex px-1.5 pt-1.5 lg:px-23.5 lg:pt-3.5"
             >
                 <div className={cn(plate, "flex min-w-0 items-center gap-3.5")}>
+                    {result && (
+                        <HudButton size="sm" icon={ArrowLeft} onClick={() => uiStore.set({ reviewing: false })}>
+                            {t.backToList}
+                        </HudButton>
+                    )}
                     <h2 className="min-w-0 truncate font-mono text-sm font-medium">
-                        {isRenaming || (phase === "edit" && entry.customName) ? name : entry.file.name}
+                        {result ? result.name : isRenaming || (phase === "edit" && entry.customName) ? name : entry.file.name}
                     </h2>
                     <Tag tone={tag.tone}>{tag.text}</Tag>
                 </div>
@@ -565,10 +580,11 @@ export function Stage() {
                             </Hint>
                         </span>
                     ) : tool === "compare" ? (
-                        <span className="hidden lg:block">
+                        <span className="hidden items-center gap-2 lg:flex">
                             <Hint icon={ArrowLeftRight} keys={["←", "→"]}>
                                 {t.hintDrag}
                             </Hint>
+                            {downloadButton}
                         </span>
                     ) : tool === "draw" ? (
                         <span className="hidden lg:block">
@@ -606,8 +622,9 @@ export function Stage() {
                     <span className="font-mono text-xs text-tx-2">{Math.round(fit * zoom * 100)}%</span>
                 </p>
                 {!running && (
-                    <div className="flex justify-center pb-3 lg:hidden [&>*]:pointer-events-auto">
+                    <div className="flex items-center justify-center gap-3 pb-3 lg:hidden [&>*]:pointer-events-auto">
                         <ToolPalette zoom={zoom} onZoom={zoomTo} onFit={reset} />
+                        {downloadButton}
                     </div>
                 )}
             </div>
