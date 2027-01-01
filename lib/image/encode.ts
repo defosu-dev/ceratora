@@ -1,11 +1,14 @@
 // lib/image/encode.ts
 
 import UPNG from "upng-js";
+import { toAvif } from "./avif";
+import { squeezePng } from "./squeeze";
 import type { EncodedImage, EncodeOptions, ImageFormat } from "./types";
 
 const MIN_QUALITY = 10;
 const MAX_QUALITY: Record<ImageFormat, number> = {
     webp: 95,
+    avif: 90,
     jpeg: 98,
     png: 100,
 };
@@ -14,11 +17,15 @@ const PALETTES = [256, 128, 64, 32, 16];
 
 type Encoded = Pick<EncodedImage, "blob" | "quality">;
 
+const getPixels = (canvas: OffscreenCanvas) =>
+    canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+
 async function toBlob(
     canvas: OffscreenCanvas,
     format: ImageFormat,
     quality?: number,
 ): Promise<Blob> {
+    if (format === "avif") return toAvif(getPixels(canvas), Math.round((quality ?? 1) * 100));
     const type = `image/${format}`;
     const blob = await canvas.convertToBlob({ type, quality });
     // A browser that can't write a format silently returns PNG instead.
@@ -30,9 +37,7 @@ async function toBlob(
 
 function toPalettePng(canvas: OffscreenCanvas, colors: number): Blob {
     const { width, height } = canvas;
-    const { data } = canvas
-        .getContext("2d")!
-        .getImageData(0, 0, width, height);
+    const { data } = getPixels(canvas);
     return new Blob([UPNG.encode([data.buffer], width, height, colors)], {
         type: "image/png",
     });
@@ -46,13 +51,14 @@ async function encodeAt(
     canvas: OffscreenCanvas,
     format: ImageFormat,
     quality: number,
+    squeeze: boolean,
 ): Promise<Encoded> {
     if (format === "png") {
         const blob =
             quality >= 100
                 ? await toBlob(canvas, "png")
                 : toPalettePng(canvas, getPaletteSize(quality));
-        return { blob, quality };
+        return { blob: squeeze ? await squeezePng(blob) : blob, quality };
     }
     const used = Math.min(quality, MAX_QUALITY[format]);
     return { blob: await toBlob(canvas, format, used / 100), quality: used };
@@ -105,12 +111,13 @@ export async function searchQuality<T extends { blob: { size: number } }>(
     return { best, fits: best.blob.size <= maxBytes };
 }
 
-async function fitPng(canvas: OffscreenCanvas, maxBytes: number) {
-    const lossless = await encodeAt(canvas, "png", 100);
+async function fitPng(canvas: OffscreenCanvas, maxBytes: number, squeeze: boolean) {
+    const lossless = await encodeAt(canvas, "png", 100, squeeze);
     let best = lossless;
     for (const colors of PALETTES) {
         if (best.blob.size <= maxBytes) break;
-        const blob = toPalettePng(canvas, colors);
+        const palette = toPalettePng(canvas, colors);
+        const blob = squeeze ? await squeezePng(palette) : palette;
         if (blob.size < best.blob.size) {
             best = { blob, quality: Math.round((colors / 256) * 99) };
         }
@@ -122,7 +129,7 @@ async function fitPng(canvas: OffscreenCanvas, maxBytes: number) {
  * Quality isn't lowered further than this to stay under the original's size:
  * a loss nobody asked for must not be visible.
  */
-const MIN_HIDDEN_QUALITY = 80;
+const MIN_HIDDEN_QUALITY: Record<ImageFormat, number> = { webp: 80, avif: 60, jpeg: 80, png: 100 };
 
 /** The file the picture came from, when it is a picture file itself. */
 export interface Original {
@@ -133,14 +140,14 @@ export interface Original {
 
 export async function encodeCanvas(
     canvas: OffscreenCanvas,
-    { format, quality, maxBytes }: EncodeOptions,
+    { format, quality, maxBytes, squeeze }: EncodeOptions,
     original: Original | null = null,
     onTry?: (quality: number) => void,
 ): Promise<EncodedImage> {
     const { width, height } = canvas;
     const attempt = (value: number) => {
         onTry?.(value);
-        return encodeAt(canvas, format, value);
+        return encodeAt(canvas, format, value, squeeze);
     };
     const finish = (encoded: Encoded, adjusted: EncodedImage["adjusted"] = null): EncodedImage => ({
         ...encoded,
@@ -158,11 +165,12 @@ export async function encodeCanvas(
         maxBytes === null
             ? await attempt(quality)
             : format === "png"
-              ? await fitPng(canvas, maxBytes)
+              ? await fitPng(canvas, maxBytes, squeeze)
               : (await searchQuality(attempt, maxBytes, MAX_QUALITY[format])).best;
     if (!original || result.blob.size <= original.size) return finish(result);
     if (own) return finish(own, "kept");
-    if (format === "png" || result.quality <= MIN_HIDDEN_QUALITY) return finish(result);
-    const { best, fits } = await searchQuality(attempt, original.size, result.quality, MIN_HIDDEN_QUALITY, result);
+    const lowest = MIN_HIDDEN_QUALITY[format];
+    if (format === "png" || result.quality <= lowest) return finish(result);
+    const { best, fits } = await searchQuality(attempt, original.size, result.quality, lowest, result);
     return fits ? finish(best, "lowered") : finish(result);
 }

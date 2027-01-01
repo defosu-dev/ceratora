@@ -19,7 +19,7 @@ const IMAGE = /\.(png|jpe?g|jfif|webp|gif|bmp|svg|avif|ico|tiff?|hei[cf])$/i;
 const JUNK = /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db|\._[^/]*)(\/|$)/;
 
 export const ACCEPT =
-    "image/*,.svg,.avif,.zip,.7z,.rar,.tar,.gz,.tgz,.bz2,.xz,.cbz,.cbr";
+    "image/*,.svg,.avif,.heic,.heif,.zip,.7z,.rar,.tar,.gz,.tgz,.bz2,.xz,.cbz,.cbr";
 
 const MIME: Record<string, string> = {
     jpg: "image/jpeg",

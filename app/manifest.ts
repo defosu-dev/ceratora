@@ -51,6 +51,18 @@ export default function manifest(): MetadataRoute.Manifest {
             { name: "Image tools", url: "/image-tools", icons: SHORTCUT_ICONS },
             { name: "Code tools", url: "/code-tools", icons: SHORTCUT_ICONS },
         ],
+        // The service worker takes the files, so they stay on the device.
+        share_target: {
+            action: "/share",
+            method: "post",
+            enctype: "multipart/form-data",
+            params: {
+                title: "title",
+                text: "text",
+                url: "url",
+                files: [{ name: "images", accept: ["image/*", ".heic", ".heif", "application/zip", ".zip"] }],
+            },
+        },
         file_handlers: [
             {
                 action: "/image-tools",
@@ -61,6 +73,8 @@ export default function manifest(): MetadataRoute.Manifest {
                     "image/gif": [".gif"],
                     "image/bmp": [".bmp"],
                     "image/avif": [".avif"],
+                    "image/heic": [".heic"],
+                    "image/heif": [".heif"],
                     "image/svg+xml": [".svg"],
                     "application/zip": [".zip"],
                     "application/x-7z-compressed": [".7z"],

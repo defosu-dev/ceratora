@@ -21,9 +21,10 @@ import { imageMessages } from "@/lib/i18n/image";
 import { shellMessages } from "@/lib/i18n/shell";
 import { CropUtils, getFittingSide } from "@/lib/image/geometry";
 import { getUniqueName } from "@/lib/image/names";
-import { RECIPES, type RecipeId } from "@/lib/image/settings";
+import { FORMAT_LABELS, RECIPES, type RecipeId } from "@/lib/image/settings";
 import {
     type CropAspect,
+    deleteRecipe,
     editImages,
     isIncluded,
     NEW_EDITS,
@@ -31,6 +32,7 @@ import {
     redoStroke,
     renameEntry,
     resetAll,
+    saveRecipe,
     type Scope,
     selectAll,
     setOutput,
@@ -46,6 +48,7 @@ import { stripExtension } from "@/lib/image/names";
 import { cn } from "@/lib/utils";
 import * as SliderPrimitive from "@radix-ui/react-slider";
 import {
+    Bookmark,
     Brush,
     Camera,
     CaseLower,
@@ -70,7 +73,9 @@ import {
     Redo2,
     RotateCcw,
     Scaling,
+    Save,
     Share2,
+    Shrink,
     Slash,
     SlidersHorizontal,
     SquareDashed,
@@ -128,20 +133,87 @@ function NumberField({
     );
 }
 
+const NAME_LENGTH = 30;
+
+/** Saves the current values as a recipe, or deletes the saved one in use. */
+function RecipeActions() {
+    const t = useText(imageMessages);
+    const id = useImageStore((state) => state.settings.recipe);
+    const recipes = useImageStore((state) => state.recipes);
+    const [name, setName] = useState<string | null>(null);
+    const own = recipes.find((recipe) => recipe.id === id);
+    if (own) {
+        return (
+            <HudButton size="sm" kind="quiet" icon={Trash2} className="mt-1.5 w-full min-w-0" onClick={() => deleteRecipe(own.id)}>
+                <span className="truncate">{format(t.deleteRecipe, { name: own.name })}</span>
+            </HudButton>
+        );
+    }
+    if (id !== "custom") return null;
+    if (name === null) {
+        return (
+            <HudButton size="sm" kind="dashed" icon={Save} className="mt-2 w-full" onClick={() => setName("")}>
+                {t.saveRecipe}
+            </HudButton>
+        );
+    }
+    const clean = name.trim();
+    const isTaken = recipes.some((recipe) => recipe.name.toLowerCase() === clean.toLowerCase());
+    return (
+        <form
+            className="mt-2"
+            onSubmit={(e) => {
+                e.preventDefault();
+                if (!clean) return;
+                saveRecipe(clean);
+                setName(null);
+            }}
+            onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                e.stopPropagation();
+                setName(null);
+            }}
+        >
+            <div className="flex gap-2">
+                <Field
+                    autoFocus
+                    label={t.recipeName}
+                    placeholder={t.recipeNameExample}
+                    maxLength={NAME_LENGTH}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="min-w-0 flex-1"
+                />
+                <HudButton type="submit" size="sm" disabled={!clean} icon={isTaken ? RotateCcw : Save}>
+                    {isTaken ? t.replace : t.save}
+                </HudButton>
+            </div>
+            <p className="mt-1.5 text-xs text-tx-3">{isTaken ? t.recipeTaken : t.recipeNote}</p>
+        </form>
+    );
+}
+
 function RecipeTiles({ disabled, compact }: { disabled?: boolean; compact?: boolean }) {
     const t = useText(imageMessages);
     const recipe = useImageStore((state) => state.settings.recipe);
+    const saved = useImageStore((state) => state.recipes);
     const tiles: { id: RecipeId; icon: LucideIcon; name: string; hint: string }[] = [
         { id: "web", icon: Globe, name: t.recipeWeb, hint: `WebP ≤${RECIPES.web.maxKB} KB` },
         { id: "lossless", icon: Gem, name: t.recipeLossless, hint: "PNG · 100%" },
         { id: "social", icon: Share2, name: t.recipeSocial, hint: "JPEG · 1080" },
         { id: "custom", icon: SlidersHorizontal, name: t.recipeCustom, hint: t.recipeCustomHint },
+        ...saved.map(({ id, name, format, mode, quality, maxKB }) => ({
+            id,
+            icon: Bookmark,
+            name,
+            hint: `${FORMAT_LABELS[format]} ${mode === "manual" ? `${quality}%` : maxKB === null ? "" : `≤${maxKB} KB`}`,
+        })),
     ];
     return (
         <div
             role="radiogroup"
             aria-label={t.recipe}
-            className={cn("grid gap-2", compact ? "grid-cols-4" : "grid-cols-2")}
+            className={cn("grid gap-2", compact ? "auto-cols-[calc(25%-6px)] grid-flow-col overflow-x-auto [scrollbar-width:none]" : "grid-cols-2")}
         >
             {tiles.map(({ id, icon: Icon, name, hint }) => {
                 const active = id === recipe && !disabled;
@@ -205,6 +277,7 @@ const TARGET_MAX = 250;
 
 function OutputSection() {
     const t = useText(imageMessages);
+    const shell = useText(shellMessages);
     const settings = useImageStore((state) => state.settings);
     const entries = useImageStore((state) => state.entries);
     const estimates = useImageStore((state) => state.estimates);
@@ -219,12 +292,14 @@ function OutputSection() {
                 <Label>{t.format}</Label>
                 <Choice
                     label={t.format}
+                    columns={4}
                     value={settings.format}
                     onChange={(value) => setOutput({ format: value })}
                     options={[
                         { value: "webp", label: "WebP", icon: Globe, hint: t.webpHint },
-                        { value: "png", label: "PNG", icon: Grid2x2, hint: t.pngHint },
+                        { value: "avif", label: "AVIF", icon: Shrink, hint: t.avifHint },
                         { value: "jpeg", label: "JPEG", icon: Camera, hint: t.jpegHint },
+                        { value: "png", label: "PNG", icon: Grid2x2, hint: t.pngHint },
                     ]}
                 />
             </div>
@@ -348,6 +423,18 @@ function OutputSection() {
                     )}
                 </div>
             )}
+            {settings.format === "png" && (
+                <Toggle
+                    icon={Shrink}
+                    label={t.squeeze}
+                    hint={t.squeezeHint}
+                    checked={settings.squeeze}
+                    onChange={(squeeze) => setOutput({ squeeze })}
+                    onLabel={shell.on}
+                    offLabel={shell.off}
+                />
+            )}
+            {settings.format === "avif" && <p className="text-xs text-tx-3">{t.avifNote}</p>}
             <WeightNotes />
             {settings.format === "jpeg" && (
                 <div>
@@ -355,7 +442,7 @@ function OutputSection() {
                     <ColorPicker
                         label={t.matte}
                         value={settings.matte}
-                        onChange={(matte) => setSettings({ matte })}
+                        onChange={(matte) => setOutput({ matte })}
                     />
                     <p className="mt-2 text-xs text-tx-3">{t.matteNote}</p>
                 </div>
@@ -904,7 +991,7 @@ export function SettingsPanel({
     const renamed = settings.name || settings.prefix || settings.suffix || settings.tidy || entry?.customName;
 
     const sections: { id: SectionId; icon: LucideIcon; title: string; value: string; accent?: boolean; body: React.ReactNode }[] = [
-        { id: "output", icon: FileImage, title: t.output, value: `${settings.format === "webp" ? "WebP" : settings.format.toUpperCase()} · ${quality}`, accent: true, body: <OutputSection /> },
+        { id: "output", icon: FileImage, title: t.output, value: `${FORMAT_LABELS[settings.format]} · ${quality}`, accent: true, body: <OutputSection /> },
         { id: "size", icon: Crop, title: t.sizeCrop, value: sizeValue.join(" · ") || t.asOriginal, accent: sizeValue.length > 0, body: <SizeSection /> },
         { id: "names", icon: FilePen, title: t.names, value: (renamed && entry && names.get(entry.id)?.full) || t.originalNames, accent: Boolean(renamed), body: <NamesSection /> },
         { id: "corners", icon: SquareRoundCorner, title: t.corners, value: edits.cornerRadius === FULL_RADIUS ? t.full : `${edits.cornerRadius} px`, accent: edits.cornerRadius > 0, body: <CornersSection /> },
@@ -954,6 +1041,7 @@ export function SettingsPanel({
                 )}
             </div>
             <RecipeTiles compact={compact} disabled={nothingSelected} />
+            {view !== "peek" && !nothingSelected && <RecipeActions />}
             {nothingSelected && view !== "peek" && (
                 <div className="mt-3 space-y-3">
                     <Note tone="acc">{t.nothingSelected}</Note>

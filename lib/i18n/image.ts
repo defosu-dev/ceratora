@@ -2,9 +2,9 @@ import { defineMessages } from ".";
 
 export const imageMessages = defineMessages({
     metaTitle: [
-        "Стиснути й конвертувати зображення: WebP, PNG, JPEG",
-        "Compress and convert images: WebP, PNG, JPEG",
-        "Сжать и конвертировать изображения: WebP, PNG, JPEG",
+        "Стиснути й конвертувати зображення: WebP, AVIF, PNG, JPEG",
+        "Compress and convert images: WebP, AVIF, PNG, JPEG",
+        "Сжать и конвертировать изображения: WebP, AVIF, PNG, JPEG",
     ],
     metaDescription: [
         "Стиснення до потрібного розміру, обрізка, видалення фону, малювання й перейменування. Усе працює у браузері, файли не залишають ваш пристрій.",
@@ -20,7 +20,7 @@ export const imageMessages = defineMessages({
         "Перетащите изображения, папку или архив",
     ],
     dropTitleMobile: ["Додайте зображення", "Add images", "Добавьте изображения"],
-    dropFormats: ["JPG · PNG · WebP · AVIF · SVG · ZIP · 7Z", "JPG · PNG · WebP · AVIF · SVG · ZIP · 7Z", "JPG · PNG · WebP · AVIF · SVG · ZIP · 7Z"],
+    dropFormats: ["JPG · PNG · HEIC · WebP · AVIF · SVG · ZIP", "JPG · PNG · HEIC · WebP · AVIF · SVG · ZIP", "JPG · PNG · HEIC · WebP · AVIF · SVG · ZIP"],
     dropHere: ["Відпустіть, щоб додати", "Drop to add", "Отпустите, чтобы добавить"],
     chooseFiles: ["Вибрати файли", "Choose files", "Выбрать файлы"],
     paste: ["Вставити · Ctrl V", "Paste · Ctrl V", "Вставить · Ctrl V"],
@@ -118,6 +118,27 @@ export const imageMessages = defineMessages({
     recipeSocial: ["Соцмережі", "Social", "Соцсети"],
     recipeCustom: ["Свій", "Custom", "Свой"],
     recipeCustomHint: ["ваші значення", "your own", "ваши значения"],
+    saveRecipe: ["Зберегти як рецепт", "Save as a recipe", "Сохранить как рецепт"],
+    recipeName: ["Назва рецепта", "Recipe name", "Название рецепта"],
+    recipeNameExample: ["Для магазину", "For the shop", "Для магазина"],
+    recipeNote: [
+        "Збережеться формат, якість і найбільший розмір.",
+        "Saves the format, quality and maximum size.",
+        "Сохранятся формат, качество и наибольший размер.",
+    ],
+    recipeTaken: [
+        "Такий рецепт уже є. Його значення зміняться на поточні.",
+        "This recipe exists. It will get the current values.",
+        "Такой рецепт уже есть. Его значения станут текущими.",
+    ],
+    save: ["Зберегти", "Save", "Сохранить"],
+    replace: ["Замінити", "Replace", "Заменить"],
+    deleteRecipe: ["Видалити «{name}»", "Delete “{name}”", "Удалить «{name}»"],
+    shareLost: [
+        "Ceratora вже була відкрита, тому фото не дійшли. Поділіться ними ще раз.",
+        "Ceratora was already open, so the photos didn't arrive. Share them again.",
+        "Ceratora уже была открыта, поэтому фото не дошли. Поделитесь ими ещё раз.",
+    ],
     pickNow: [
         "Оберіть рецепт зараз, він застосується до кожного нового зображення.",
         "Pick a recipe now. It applies to every image you add.",
@@ -133,6 +154,14 @@ export const imageMessages = defineMessages({
     output: ["Результат", "Output", "Результат"],
     format: ["Формат", "Format", "Формат"],
     webpHint: ["Для вебу", "Best for web", "Для веба"],
+    avifHint: ["Найменший", "Smallest", "Меньше всех"],
+    avifNote: [
+        "AVIF стискається повільніше. Його відкривають усі сучасні браузери, але не всі програми.",
+        "AVIF takes longer to save. All current browsers open it, but not every app does.",
+        "AVIF сжимается медленнее. Его открывают все современные браузеры, но не все программы.",
+    ],
+    squeeze: ["Стиснути сильніше", "Compress harder", "Сжать сильнее"],
+    squeezeHint: ["Без втрат, але повільніше", "No loss, but slower", "Без потерь, но медленнее"],
     pngHint: ["Прозорість", "Transparency", "Прозрачность"],
     jpegHint: ["Для фото", "Photos", "Для фото"],
     qualityMode: ["Як вибирати якість", "How to choose quality", "Как выбирать качество"],

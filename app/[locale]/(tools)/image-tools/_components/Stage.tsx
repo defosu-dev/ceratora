@@ -22,7 +22,8 @@ import {
     useImageStore,
     useOutputNames,
 } from "@/lib/image/store";
-import type { ImageFormat, RenderOptions } from "@/lib/image/types";
+import { FORMAT_LABELS } from "@/lib/image/settings";
+import type { RenderOptions } from "@/lib/image/types";
 import { Ruler } from "@/components/hud/ruler";
 import { cn } from "@/lib/utils";
 import {
@@ -44,18 +45,16 @@ import { PaintLayer } from "./PaintLayer";
 import { ToolPalette } from "./ToolPalette";
 import { openTool, uiStore, useUi } from "./uiState";
 
-const FORMAT_LABELS: Record<ImageFormat, string> = {
-    webp: "WebP",
-    png: "PNG",
-    jpeg: "JPEG",
-};
 
 export function getFormatName(file: File) {
     const name =
         file.type
             .split("/")
             .pop()
-            ?.replace(/\+xml$|^x-/, "") || "?";
+            ?.replace(/\+xml$|^x-/, "") ||
+        // Windows doesn't know some types, such as HEIC.
+        /\.(\w+)$/.exec(file.name)?.[1] ||
+        "?";
     return name === "webp" ? "WebP" : name.replace("jpeg", "jpg").toUpperCase();
 }
 

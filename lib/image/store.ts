@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import { BackgroundRemover } from "../backgroundRemover";
 import { downloadBlob } from "../files";
 import { createStore, readSaved, save, useStore } from "../store";
-import { getBitmapSource, inspectImage } from "./decode";
+import { getBitmapSource, inspectImage, isSvg } from "./decode";
 import { CropUtils } from "./geometry";
 import {
     downloadZip,
@@ -24,8 +24,11 @@ import {
     changeOutput,
     DEFAULT_SETTINGS,
     getEncodeOptions,
+    getOutput,
     type OutputSettings,
+    readRecipes,
     type RecipeId,
+    type SavedRecipe,
 } from "./settings";
 import type {
     BackgroundEdit,
@@ -117,6 +120,8 @@ interface ImageState {
     tool: Tool;
     phase: Phase;
     settings: BatchSettings;
+    /** Recipes the user saved. */
+    recipes: SavedRecipe[];
     estimates: Record<string, Estimate>;
     run: BatchRun | null;
     results: Result[];
@@ -135,6 +140,7 @@ export const NEW_EDITS: Edits = {
 };
 
 const SETTINGS_KEY = "ceratora-image-settings";
+const RECIPES_KEY = "ceratora-image-recipes";
 
 export const imageStore = createStore<ImageState>({
     entries: [],
@@ -142,6 +148,7 @@ export const imageStore = createStore<ImageState>({
     tool: "preview",
     phase: "edit",
     settings: DEFAULT_SETTINGS,
+    recipes: [],
     estimates: {},
     run: null,
     results: [],
@@ -195,8 +202,9 @@ export function loadSettings() {
     if (settingsLoaded) return;
     settingsLoaded = true;
     const saved = readSaved(SETTINGS_KEY, DEFAULT_SETTINGS);
+    const recipes = readRecipes(readSaved<{ list: unknown }>(RECIPES_KEY, { list: [] }).list);
     // A recipe's own values may have changed since they were saved.
-    set({ settings: applyRecipe(saved, saved.recipe) });
+    set({ recipes, settings: applyRecipe(saved, saved.recipe, recipes) });
     imageStore.subscribe(() => {
         // Names belong to one batch; the rest is a habit.
         const settings = { ...get().settings, name: "", prefix: "", suffix: "" };
@@ -253,7 +261,7 @@ async function encodeEntry(
     return encodeImage(
         {
             source,
-            isOriginal: source === entry.file,
+            original: isSvg(entry.file) ? null : entry.file,
             cutout,
             renderKey: entry.id + JSON.stringify(render),
             render,
@@ -509,12 +517,32 @@ export const renameEntry = (id: string, name: string) =>
 // ---------------------------------------------------------------- settings
 
 export function pickRecipe(recipe: RecipeId) {
-    set((state) => ({ settings: applyRecipe(state.settings, recipe) }));
+    set((state) => ({ settings: applyRecipe(state.settings, recipe, state.recipes) }));
     scheduleEstimates();
 }
 
+function setRecipes(recipes: SavedRecipe[]) {
+    set({ recipes });
+    save(RECIPES_KEY, { list: recipes });
+}
+
+/** Saves the current output settings. The same name replaces the old recipe. */
+export function saveRecipe(name: string) {
+    const { recipes, settings } = get();
+    const old = recipes.find((recipe) => recipe.name.toLowerCase() === name.toLowerCase());
+    const recipe: SavedRecipe = { ...getOutput(settings), id: old?.id ?? `my-${crypto.randomUUID()}`, name };
+    setRecipes(old ? recipes.map((item) => (item === old ? recipe : item)) : [...recipes, recipe]);
+    set({ settings: { ...settings, recipe: recipe.id } });
+}
+
+/** The settings stay as they are, so the recipe can be saved again. */
+export function deleteRecipe(id: RecipeId) {
+    setRecipes(get().recipes.filter((recipe) => recipe.id !== id));
+    set((state) => ({ settings: applyRecipe(state.settings, state.settings.recipe, state.recipes) }));
+}
+
 export function setOutput(change: Partial<OutputSettings>) {
-    set((state) => ({ settings: changeOutput(state.settings, change) }));
+    set((state) => ({ settings: changeOutput(state.settings, change, state.recipes) }));
     scheduleEstimates();
 }
 

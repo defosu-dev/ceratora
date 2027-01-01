@@ -38,7 +38,7 @@ export const homeMessages = defineMessages({
 
     drop: ["Перетягніть зображення куди завгодно", "Drop images anywhere", "Перетащите изображения куда угодно"],
     dropMobile: ["Виберіть зображення", "Choose images", "Выберите изображения"],
-    formats: ["JPG · PNG · WebP · SVG · багато одразу", "JPG · PNG · WebP · SVG · many at once", "JPG · PNG · WebP · SVG · много сразу"],
+    formats: ["JPG · PNG · HEIC · WebP · багато одразу", "JPG · PNG · HEIC · WebP · many at once", "JPG · PNG · HEIC · WebP · много сразу"],
     choose: ["Вибрати файли", "Choose files", "Выбрать файлы"],
     orPaste: ["Або вставте код", "Or paste code", "Или вставьте код"],
     orPasteHint: ["JSON, CSS, SVG, JWT… відкриється потрібний інструмент", "JSON, CSS, SVG, JWT… the right tool opens", "JSON, CSS, SVG, JWT… откроется нужный инструмент"],
@@ -196,9 +196,9 @@ export const FAQ: { question: Text; answer: Text }[] = [
     {
         question: ["У які формати можна конвертувати?", "Which formats can I convert to?", "В какие форматы можно конвертировать?"],
         answer: [
-            "У WebP, PNG та JPEG. Відкрити можна JPG, PNG, WebP, SVG, GIF, BMP, AVIF та інші формати, які розуміє ваш браузер, а також архіви з ними. SVG ще можна зберегти як ICO.",
-            "To WebP, PNG and JPEG. You can open JPG, PNG, WebP, SVG, GIF, BMP, AVIF and other formats your browser understands, as well as archives with them. SVG can also be saved as ICO.",
-            "В WebP, PNG и JPEG. Открыть можно JPG, PNG, WebP, SVG, GIF, BMP, AVIF и другие форматы, которые понимает ваш браузер, а также архивы с ними. SVG ещё можно сохранить как ICO.",
+            "У WebP, AVIF, PNG та JPEG. Відкрити можна JPG, PNG, HEIC з iPhone, WebP, SVG, GIF, BMP, AVIF та інші формати, які розуміє ваш браузер, а також архіви з ними. SVG ще можна зберегти як ICO.",
+            "To WebP, AVIF, PNG and JPEG. You can open JPG, PNG, HEIC from an iPhone, WebP, SVG, GIF, BMP, AVIF and other formats your browser understands, as well as archives with them. SVG can also be saved as ICO.",
+            "В WebP, AVIF, PNG и JPEG. Открыть можно JPG, PNG, HEIC с iPhone, WebP, SVG, GIF, BMP, AVIF и другие форматы, которые понимает ваш браузер, а также архивы с ними. SVG ещё можно сохранить как ICO.",
         ],
     },
     {

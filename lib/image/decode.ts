@@ -1,5 +1,7 @@
 // lib/image/decode.ts
 
+import { isHeic, openHeic } from "./heic";
+
 /** Longest side SVG images are drawn at when they are small or unsized. */
 const SVG_MIN_SIDE = 1024;
 
@@ -49,7 +51,8 @@ async function rasterizeSvg(blob: Blob): Promise<Blob> {
 
 /** A blob that createImageBitmap can decode. Main thread only. */
 export async function toBitmapSource(blob: Blob): Promise<Blob> {
-    return isSvg(blob) ? rasterizeSvg(blob) : blob;
+    if (isSvg(blob)) return rasterizeSvg(blob);
+    return (await isHeic(blob)) ? openHeic(blob) : blob;
 }
 
 const sources = new WeakMap<Blob, Promise<Blob>>();

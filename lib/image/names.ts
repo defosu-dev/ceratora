@@ -35,6 +35,7 @@ export interface OutputName {
 
 export const EXTENSIONS: Record<ImageFormat, string> = {
     webp: "webp",
+    avif: "avif",
     png: "png",
     jpeg: "jpg",
 };

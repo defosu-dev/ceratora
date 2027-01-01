@@ -15,6 +15,7 @@ import {
     undoStroke,
     useImageStore,
 } from "@/lib/image/store";
+import { takeSharedFiles } from "@/lib/image/shared";
 import { cn } from "@/lib/utils";
 import { type DragEvent, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
@@ -28,6 +29,7 @@ import { SummaryBar } from "./SummaryBar";
 import { openTool, resizeBrush, uiStore, useUi } from "./uiState";
 
 interface LaunchParams {
+    targetURL?: string;
     files?: FileSystemFileHandle[];
 }
 type LaunchWindow = Window & {
@@ -131,9 +133,18 @@ export function ImageWorkspace() {
     useShortcuts();
 
     const addRef = useRef(add);
+    const shareLost = useRef(t.shareLost);
     useEffect(() => {
         addRef.current = add;
-    }, [add]);
+        shareLost.current = t.shareLost;
+    }, [add, t]);
+
+    // Photos sent here with "Share" on a phone.
+    useEffect(() => {
+        void takeSharedFiles().then((files) => {
+            if (files.length > 0) void addRef.current(toIncoming(files));
+        });
+    }, []);
 
     useEffect(() => {
         const onPaste = (e: ClipboardEvent) => {
@@ -149,7 +160,9 @@ export function ImageWorkspace() {
 
     // Files opened from the system with the installed app.
     useEffect(() => {
-        (window as LaunchWindow).launchQueue?.setConsumer(async ({ files }) => {
+        (window as LaunchWindow).launchQueue?.setConsumer(async ({ files, targetURL }) => {
+            // An open window is only brought to the front, without the files.
+            if (targetURL && new URL(targetURL).pathname === "/share") toast.info(shareLost.current);
             if (!files?.length) return;
             const opened = await Promise.all(files.map((handle) => handle.getFile()));
             void addRef.current(toIncoming(opened));

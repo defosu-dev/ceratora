@@ -1,6 +1,6 @@
 // lib/image/types.ts
 
-export type ImageFormat = "webp" | "png" | "jpeg";
+export type ImageFormat = "webp" | "avif" | "png" | "jpeg";
 
 /** Crop area as fractions (0–1) of the source image size. */
 export interface CropRect {
@@ -56,6 +56,8 @@ export interface EncodeOptions {
     quality: number;
     /** Look for the best quality that fits. Overrides `quality`. */
     maxBytes: number | null;
+    /** Pack PNG tighter, without a loss but slower. */
+    squeeze: boolean;
 }
 
 export interface EncodedImage {
@@ -79,8 +81,8 @@ export type EncodeStage = "read" | "resize" | "compress";
 export type WorkerRequest = {
     id: number;
     source: Blob;
-    /** False when the source was drawn from something else, such as an SVG. */
-    isOriginal: boolean;
+    /** The user's file, to compare sizes with. null for an SVG. */
+    original: Blob | null;
     /** The source with its background made transparent. */
     cutout: Blob | null;
     /** Same key: the same source and render options. */

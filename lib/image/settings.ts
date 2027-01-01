@@ -3,7 +3,10 @@
 import type { NameSettings } from "./names";
 import type { ImageFormat } from "./types";
 
-export type RecipeId = "web" | "lossless" | "social" | "custom";
+export const FORMAT_LABELS: Record<ImageFormat, string> = { webp: "WebP", avif: "AVIF", png: "PNG", jpeg: "JPEG" };
+
+/** Saved recipes have ids of their own. */
+export type RecipeId = "web" | "lossless" | "social" | "custom" | `my-${string}`;
 
 export interface OutputSettings {
     format: ImageFormat;
@@ -16,6 +19,17 @@ export interface OutputSettings {
     maxHeight: number | null;
     /** Fill for transparent areas in JPEG. */
     matte: string;
+    /** Pack PNG tighter. */
+    squeeze: boolean;
+}
+
+/** What a recipe decides; the rest is a habit that recipes leave alone. */
+type RecipeValues = Omit<OutputSettings, "matte" | "squeeze">;
+
+/** A recipe that the user saved under a name. */
+export interface SavedRecipe extends OutputSettings {
+    id: `my-${string}`;
+    name: string;
 }
 
 export interface BatchSettings extends OutputSettings, NameSettings {
@@ -24,13 +38,10 @@ export interface BatchSettings extends OutputSettings, NameSettings {
     downloadAs: "zip" | "files";
 }
 
-/** Quality when there is no size limit. */
-const NO_LIMIT_QUALITY = 90;
+/** Quality when there is no size limit. They look alike. */
+const NO_LIMIT_QUALITY: Record<ImageFormat, number> = { webp: 90, avif: 80, jpeg: 90, png: 100 };
 
-export const RECIPES: Record<
-    Exclude<RecipeId, "custom">,
-    Omit<OutputSettings, "matte">
-> = {
+export const RECIPES: Record<"web" | "lossless" | "social", RecipeValues> = {
     web: {
         format: "webp",
         mode: "fit",
@@ -61,6 +72,7 @@ export const DEFAULT_SETTINGS: BatchSettings = {
     recipe: "web",
     ...RECIPES.web,
     matte: "#ffffff",
+    squeeze: false,
     name: "",
     prefix: "",
     suffix: "",
@@ -69,35 +81,71 @@ export const DEFAULT_SETTINGS: BatchSettings = {
     downloadAs: "zip",
 };
 
+const isBuiltIn = (id: RecipeId): id is keyof typeof RECIPES => id in RECIPES;
+
+/** Only the values: no id and no name. */
+export const getOutput = ({
+    format, mode, quality, maxKB, maxWidth, maxHeight, matte, squeeze,
+}: OutputSettings): OutputSettings => ({ format, mode, quality, maxKB, maxWidth, maxHeight, matte, squeeze });
+
+function getRecipeValues(id: RecipeId, saved: SavedRecipe[]): Partial<OutputSettings> | null {
+    if (isBuiltIn(id)) return RECIPES[id];
+    const own = saved.find((recipe) => recipe.id === id);
+    return own ? getOutput(own) : null;
+}
+
 /** Applies a change; leaving a recipe's values makes it "custom". */
 export function changeOutput(
     settings: BatchSettings,
     change: Partial<OutputSettings>,
+    saved: SavedRecipe[],
 ): BatchSettings {
     const next = { ...settings, ...change };
-    if (settings.recipe === "custom") return next;
-    const recipe = RECIPES[settings.recipe];
-    const same = (Object.keys(recipe) as (keyof typeof recipe)[]).every(
-        (key) => next[key] === recipe[key],
-    );
+    const values = getRecipeValues(settings.recipe, saved);
+    const same =
+        values !== null &&
+        (Object.keys(values) as (keyof OutputSettings)[]).every((key) => next[key] === values[key]);
     return same ? next : { ...next, recipe: "custom" };
 }
 
-export const applyRecipe = (
+export function applyRecipe(
     settings: BatchSettings,
     recipe: RecipeId,
-): BatchSettings => ({
-    ...settings,
-    ...(recipe === "custom" ? {} : RECIPES[recipe]),
-    recipe,
-});
+    saved: SavedRecipe[],
+): BatchSettings {
+    const values = getRecipeValues(recipe, saved);
+    return values ? { ...settings, ...values, recipe } : { ...settings, recipe: "custom" };
+}
+
+const FORMATS: ImageFormat[] = ["webp", "avif", "png", "jpeg"];
+const isSize = (value: unknown) => value === null || (typeof value === "number" && value > 0);
+
+/** Drops recipes that were damaged or saved by a newer version. */
+export const readRecipes = (value: unknown): SavedRecipe[] =>
+    (Array.isArray(value) ? value : [])
+        .filter((item) => item && typeof item === "object")
+        .map((item) => ({ ...getOutput({ ...DEFAULT_SETTINGS, ...item }), id: item.id, name: item.name }))
+        .filter(
+            (item) =>
+                typeof item.id === "string" &&
+                item.id.startsWith("my-") &&
+                typeof item.name === "string" &&
+                item.name !== "" &&
+                FORMATS.includes(item.format) &&
+                (item.mode === "fit" || item.mode === "manual") &&
+                typeof item.quality === "number" &&
+                [item.maxKB, item.maxWidth, item.maxHeight].every(isSize) &&
+                typeof item.matte === "string",
+        );
 
 export function getEncodeOptions(settings: OutputSettings) {
     const { format, mode, quality, maxKB } = settings;
-    if (mode === "manual") return { format, quality, maxBytes: null };
+    const squeeze = format === "png" && settings.squeeze;
+    if (mode === "manual") return { format, quality, maxBytes: null, squeeze };
     return {
         format,
-        quality: format === "png" ? 100 : NO_LIMIT_QUALITY,
+        quality: NO_LIMIT_QUALITY[format],
         maxBytes: maxKB === null ? null : maxKB * 1024,
+        squeeze,
     };
 }

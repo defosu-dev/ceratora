@@ -3,7 +3,9 @@ const CACHE_VERSION = "v2";
 const STATIC_CACHE = `${CACHE_PREFIX}static-${CACHE_VERSION}`;
 const PAGE_CACHE = `${CACHE_PREFIX}pages-${CACHE_VERSION}`;
 const RSC_CACHE = `${CACHE_PREFIX}rsc-${CACHE_VERSION}`;
-const ACTIVE_CACHES = new Set([STATIC_CACHE, PAGE_CACHE, RSC_CACHE]);
+/** Files shared from other apps, until the page takes them (lib/image/shared.ts). */
+const SHARED_CACHE = `${CACHE_PREFIX}shared`;
+const ACTIVE_CACHES = new Set([STATIC_CACHE, PAGE_CACHE, RSC_CACHE, SHARED_CACHE]);
 
 const IS_DEV = new URL(self.location.href).searchParams.get("dev") === "1";
 
@@ -225,8 +227,32 @@ async function handleNavigation(request) {
     }
 }
 
+/** Keeps shared files on the device and opens the image tools. */
+async function takeShared(request) {
+    try {
+        const files = (await request.formData()).getAll("images").filter((item) => item instanceof File);
+        await caches.delete(SHARED_CACHE);
+        const cache = await caches.open(SHARED_CACHE);
+        await Promise.all(
+            files.map((file, i) =>
+                cache.put(
+                    `/__shared/${i}/${encodeURIComponent(file.name || "image")}`,
+                    new Response(file, { headers: { "Content-Type": file.type } }),
+                ),
+            ),
+        );
+    } catch {
+        // The page opens without them, and they can be added there.
+    }
+    return Response.redirect("/image-tools", 303);
+}
+
 self.addEventListener("fetch", (event) => {
     const { request } = event;
+    if (request.method === "POST" && new URL(request.url).pathname === "/share") {
+        event.respondWith(takeShared(request));
+        return;
+    }
     if (request.method !== "GET") return;
 
     const url = new URL(request.url);

@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
+const EMPTY = { browser: "./lib/empty.ts" };
+
 const nextConfig: NextConfig = {
+    turbopack: { resolveAlias: { fs: EMPTY, path: EMPTY, crypto: EMPTY } },
     async headers() {
         return [
             {

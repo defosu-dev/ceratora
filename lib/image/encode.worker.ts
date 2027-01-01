@@ -33,18 +33,18 @@ async function render(request: WorkerRequest): Promise<OffscreenCanvas> {
 }
 
 /** The original, and its own bytes if nothing about the picture changes. */
-async function getOriginal({ source, isOriginal, render: options, encode }: WorkerRequest): Promise<Original | null> {
-    if (!isOriginal) return null;
+async function getOriginal({ original, render: options, encode }: WorkerRequest): Promise<Original | null> {
+    if (!original) return null;
     const isChanged =
         rendered!.isResized ||
         !CropUtils.isFull(options.crop) ||
         options.cornerRadius > 0 ||
         options.strokes.length > 0 ||
         options.background.removed;
-    if (isChanged) return { size: source.size, blob: null };
-    const bytes = new Uint8Array(await source.arrayBuffer());
+    if (isChanged) return { size: original.size, blob: null };
+    const bytes = new Uint8Array(await original.arrayBuffer());
     const clean = getFormat(bytes) === encode.format ? removeMetadata(bytes) : null;
-    return { size: source.size, blob: clean && new Blob([clean], { type: `image/${encode.format}` }) };
+    return { size: original.size, blob: clean && new Blob([clean], { type: `image/${encode.format}` }) };
 }
 
 async function run(request: WorkerRequest) {
