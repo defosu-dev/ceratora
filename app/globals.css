@@ -336,7 +336,7 @@
   38%, 100% { clip-path: inset(0 0 0 0); }
 }
 @keyframes stroke {
-  0%, 8% { stroke-dashoffset: 1; }
+  0%, 8% { stroke-dashoffset: 1.05; }
   40%, 100% { stroke-dashoffset: 0; }
 }
 @keyframes shrink {
@@ -400,6 +400,7 @@
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

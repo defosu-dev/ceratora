@@ -191,7 +191,7 @@ function CornersDemo() {
 }
 
 function DrawDemo({ note }: { note: string }) {
-    const stroke = { fill: "none", stroke: "#ff5b1f", strokeWidth: 5, strokeLinecap: "round", strokeLinejoin: "round", pathLength: 1, strokeDasharray: 1 } as const;
+    const stroke = { fill: "none", stroke: "#ff5b1f", strokeWidth: 5, strokeLinecap: "round", strokeLinejoin: "round", pathLength: 1, strokeDasharray: "1 2" } as const;
     return (
         <>
             <Image src="/home/vase.webp" alt="" width={1200} height={800} unoptimized loading="lazy" className={cn(FILL, "object-[50%_38%]")} />

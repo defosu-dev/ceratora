@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getFittingSide } from "@/lib/image/geometry";
 import { getHalvingSteps, lanczosResize } from "@/lib/image/resize";
 
 const size = (width: number, height: number) => ({ width, height });
@@ -58,5 +59,19 @@ describe("lanczosResize", () => {
         for (let i = 0; i < out.length; i += 4) {
             if (out[i + 3] > 8) expect(out[i + 1]).toBeLessThan(3);
         }
+    });
+});
+
+describe("getFittingSide", () => {
+    const image = (width: number, height: number, bytes: number) => ({ width, height, blob: { size: bytes } as Blob });
+    it("gives a smaller side for a file over the limit", () => {
+        const side = getFittingSide(image(2048, 1024, 141_800), 35_840);
+        expect(side).toBeGreaterThan(900);
+        expect(side).toBeLessThan(1200);
+        expect(side % 10).toBe(0);
+    });
+    it("never enlarges and never goes to zero", () => {
+        expect(getFittingSide(image(500, 800, 10), 35_840)).toBe(800);
+        expect(getFittingSide(image(20, 20, 1e9), 1000)).toBe(10);
     });
 });

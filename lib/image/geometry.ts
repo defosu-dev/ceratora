@@ -196,6 +196,7 @@ export const CropUtils = {
 
 /** The longer side, in tens of pixels, at which a file that is too big should fit. */
 export function getFittingSide(image: { width: number; height: number; blob: Blob }, maxBytes: number): number {
-    const scale = Math.min(1, Math.sqrt(maxBytes / image.blob.size) * 0.9);
+    // Files shrink a little faster than their area, so this rarely needs a second try.
+    const scale = Math.min(1, (maxBytes / image.blob.size) ** 0.45);
     return Math.max(10, Math.floor((Math.max(image.width, image.height) * scale) / 10) * 10);
 }

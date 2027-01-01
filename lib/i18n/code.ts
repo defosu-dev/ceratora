@@ -30,7 +30,7 @@ export const codeMessages = defineMessages({
     empty: ["порожньо", "empty", "пусто"],
     youGet: ["Буде", "You get", "Будет"],
     fromSize: ["з {size}", "from {size}", "из {size}"],
-    waiting: ["Вставте текст ліворуч", "Paste a text on the left", "Вставьте текст слева"],
+    waiting: ["Вставте текст у поле «Вхід»", "Paste a text into Input", "Вставьте текст в поле «Вход»"],
     pasteHint: ["Вставте або надрукуйте тут", "Paste or type here", "Вставьте или напечатайте здесь"],
     working: ["рахую…", "working…", "считаю…"],
 
@@ -90,7 +90,7 @@ export const smartMessages = defineMessages({
     keepRecentHint: ["До 20 у цьому браузері, без JWT і Hash", "Up to 20 in this browser, never JWT or Hash", "До 20 в этом браузере, без JWT и Hash"],
     readyFor: ["Готово до", "Ready for", "Готово к"],
     toolCount: ["{n} інструмент|{n} інструменти|{n} інструментів", "{n} tool|{n} tools", "{n} инструмент|{n} инструмента|{n} инструментов"],
-    anywhere: ["Ctrl V працює всюди на сторінці", "Ctrl V works anywhere on the page", "Ctrl V работает везде на странице"],
+    anywhere: ["Вставляти можна будь-де на сторінці", "Paste anywhere on the page", "Вставлять можно в любом месте страницы"],
     pasteFirst: ["Спершу вставте текст", "Paste something first", "Сначала вставьте текст"],
     openIn: ["Відкрити в {tool}", "Open in {tool}", "Открыть в {tool}"],
     looksLike: ["Схоже на {tool}", "Looks like {tool}", "Похоже на {tool}"],

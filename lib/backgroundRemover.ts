@@ -123,11 +123,14 @@ function getWorker(): Worker {
 }
 
 export const BackgroundRemover = {
-    /** Approximate one-time download: fp16 with WebGPU, fp32 without. */
-    getDownloadSizeMB(): number {
-        return typeof navigator !== "undefined" && "gpu" in navigator
-            ? BG_MODELS.webgpu.sizeMB
-            : BG_MODELS.wasm.sizeMB;
+    /**
+     * Approximate one-time download: fp16 with WebGPU, fp32 without. Browsers
+     * can have the API and still no graphics card to use, so it asks for one.
+     */
+    async getDownloadSizeMB(): Promise<number> {
+        const { gpu } = navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } };
+        const adapter = await gpu?.requestAdapter().catch(() => null);
+        return BG_MODELS[adapter ? "webgpu" : "wasm"].sizeMB;
     },
 
     /** Whether a cut-out for this exact Blob is already cached in memory. */
@@ -191,7 +194,8 @@ export const BackgroundRemover = {
             pending.clear();
         }
 
-        if (status.state !== "idle" || status.progress !== 0) {
+        // An error stays, so the person can still read what went wrong.
+        if (status.state !== "error" && (status.state !== "idle" || status.progress !== 0)) {
             setStatus({
                 state: "idle",
                 progress: 0,

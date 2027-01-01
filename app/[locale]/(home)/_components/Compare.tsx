@@ -18,7 +18,7 @@ export function Compare({ className, photoClassName }: { className?: string; pho
     const [split, setSplit] = useState<number | null>(null);
     return (
         <div
-            className={cn("overflow-hidden", split === null && "animate-[sweep_7s_cubic-bezier(0.65,0,0.35,1)_1.2s_1_both]", className)}
+            className={cn("group/compare overflow-hidden", split === null && "animate-[sweep_7s_cubic-bezier(0.65,0,0.35,1)_1.2s_1_both]", className)}
             style={{ "--rest": 62, "--low": 40, "--high": 86, "--split": split ?? 62 } as CSSProperties}
         >
             <div className={cn("absolute inset-0", photoClassName)}>
@@ -34,7 +34,7 @@ export function Compare({ className, photoClassName }: { className?: string; pho
                 />
             </div>
             <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[calc(var(--split)*1%)] w-px bg-acc shadow-[0_0_24px_2px_rgb(255_91_31/0.55)]">
-                <span className="absolute top-1/2 left-1/2 flex size-9 -translate-1/2 items-center justify-center rounded-full border border-acc bg-bg text-acc-tx">
+                <span className="absolute top-1/2 left-1/2 flex size-9 -translate-1/2 items-center justify-center rounded-full border border-acc bg-bg text-acc-tx outline-offset-2 outline-acc group-has-[:focus-visible]/compare:outline-2">
                     <MoveHorizontal className="size-4" />
                 </span>
                 <span className="absolute bottom-16 left-0 lg:bottom-5">
@@ -53,9 +53,8 @@ export function Compare({ className, photoClassName }: { className?: string; pho
                 aria-label={t.compareSlider}
                 onChange={(e) => setSplit(Number(e.target.value))}
                 onPointerDown={() => split === null && setSplit(62)}
-                className="peer absolute inset-0 size-full cursor-ew-resize touch-pan-y opacity-0"
+                className="absolute inset-0 size-full cursor-ew-resize touch-pan-y opacity-0"
             />
-            <span aria-hidden className="pointer-events-none absolute inset-1 hidden border-2 border-acc peer-focus-visible:block" />
         </div>
     );
 }

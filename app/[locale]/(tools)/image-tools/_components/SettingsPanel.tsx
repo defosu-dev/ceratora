@@ -655,6 +655,8 @@ function BackgroundSection() {
         BackgroundRemover.getStatus,
     );
     const [hasModel, setHasModel] = useState<boolean | null>(null);
+    const [sizeMB, setSizeMB] = useState<number | null>(null);
+    useEffect(() => void BackgroundRemover.getDownloadSizeMB().then(setSizeMB), []);
     useEffect(() => {
         let cancelled = false;
         void BackgroundRemover.isModelCached().then((cached) => {
@@ -670,7 +672,6 @@ function BackgroundSection() {
         editImages("one", ({ edits }) => ({
             background: { ...edits.background, ...next },
         }));
-    const sizeMB = BackgroundRemover.getDownloadSizeMB();
     const loading = status.state === "loading" && background.removed;
     const { fill } = background;
     return (
@@ -685,7 +686,7 @@ function BackgroundSection() {
                 onLabel={shell.on}
                 offLabel={shell.off}
             />
-            {hasModel === false && !background.removed && (
+            {hasModel === false && sizeMB !== null && !background.removed && (
                 <>
                     <Note>{format(t.modelNeeded, { n: sizeMB })}</Note>
                     <HudButton icon={Download} className="w-full" onClick={() => change({ removed: true })}>
