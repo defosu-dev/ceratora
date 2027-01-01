@@ -68,8 +68,8 @@ export const IMAGE_ROWS: ToolRow[] = [
     {
         path: IMAGES,
         icon: Brush,
-        title: ["Малювати на зображенні", "Draw and annotate", "Рисовать на изображении"],
-        hint: ["Позначки, лінії й ластик", "Marks, lines and an eraser", "Пометки, линии и ластик"],
+        title: ["Малювати й підписувати", "Draw and annotate", "Рисовать и подписывать"],
+        hint: ["Текст, позначки, лінії й ластик", "Text, marks, lines and an eraser", "Текст, пометки, линии и ластик"],
     },
 ];
 

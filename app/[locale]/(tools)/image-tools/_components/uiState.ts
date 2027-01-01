@@ -1,7 +1,8 @@
 "use client";
 
-import { imageStore, type Scope, setTool, type Tool } from "@/lib/image/store";
-import type { PaintTool } from "@/lib/image/types";
+import { getActive, imageStore, type Scope, setTool, type Tool, updateStroke } from "@/lib/image/store";
+import { TEXT_SIZE } from "@/lib/image/text";
+import type { PaintStroke, PaintTool, TextStyle } from "@/lib/image/types";
 import { createStore, useStore } from "@/lib/store";
 
 export type SectionId =
@@ -21,6 +22,10 @@ interface UiState {
     paintColor: string;
     /** Stroke width as a fraction of the image width. */
     paintSize: number;
+    /** The selected text, and how a new one looks. */
+    textId: string | null;
+    textSize: number;
+    textStyle: TextStyle;
     renamingId: string | null;
     /** Space or the hint button is held: show the original. */
     peeking: boolean;
@@ -35,6 +40,9 @@ export const uiStore = createStore<UiState>({
     paintTool: "brush",
     paintColor: "#ff5b1f",
     paintSize: 0.012,
+    textId: null,
+    textSize: 0.06,
+    textStyle: { font: "sans", bold: true, align: "left", look: "plain" },
     renamingId: null,
     peeking: false,
     sheetOpen: false,
@@ -45,16 +53,42 @@ export const useUi = <R>(select: (state: UiState) => R) =>
 
 export const PAINT_SIZE = { min: 0.002, max: 0.12, step: 0.002 };
 
-export const resizeBrush = (direction: 1 | -1) =>
-    uiStore.set(({ paintSize }) => ({
-        paintSize: Math.min(
-            PAINT_SIZE.max,
-            Math.max(
-                PAINT_SIZE.min,
-                paintSize + direction * PAINT_SIZE.step * (paintSize > 0.03 ? 4 : 1),
-            ),
-        ),
-    }));
+const resize = (size: number, direction: 1 | -1, { min, max, step }: typeof PAINT_SIZE) =>
+    Math.min(max, Math.max(min, size + direction * step * (size > 0.03 ? 4 : 1)));
+
+export function resizeBrush(direction: 1 | -1) {
+    const { paintTool, paintSize, textSize } = uiStore.get();
+    if (paintTool === "text") setText({ size: resize(textSize, direction, TEXT_SIZE) });
+    else uiStore.set({ paintSize: resize(paintSize, direction, PAINT_SIZE) });
+}
+
+/** Changes the selected text, and how the next one will look. */
+export function setText({ size, color, ...style }: Partial<TextStyle> & { size?: number; color?: string }) {
+    const { textId, textStyle } = uiStore.get();
+    uiStore.set({
+        textStyle: { ...textStyle, ...style },
+        ...(size !== undefined && { textSize: size }),
+        ...(color !== undefined && { paintColor: color }),
+    });
+    const strokes = getActive(imageStore.get())?.edits.strokes;
+    if (!textId || !strokes?.some((stroke) => stroke.id === textId)) return;
+    updateStroke(
+        textId,
+        (stroke) => ({
+            ...stroke,
+            size: size ?? stroke.size,
+            color: color ?? stroke.color,
+            text: { ...stroke.text!, ...style },
+        }),
+        size !== undefined ? "size" : color !== undefined ? "color" : "style",
+    );
+}
+
+/** Selects a text, and shows its looks in the settings. */
+export function selectText(stroke: PaintStroke) {
+    openTool("draw", "text");
+    uiStore.set({ textId: stroke.id });
+}
 
 /** Picks a stage tool and opens its settings. */
 export function openTool(tool: Tool, paintTool?: PaintTool) {
@@ -62,7 +96,7 @@ export function openTool(tool: Tool, paintTool?: PaintTool) {
     setTool(tool);
     if (tool === "crop") uiStore.set({ section: "size", sheetOpen: false });
     if (tool === "draw") {
-        uiStore.set({ section: "drawing", sheetOpen: false, ...(paintTool && { paintTool }) });
+        uiStore.set({ section: "drawing", sheetOpen: false, ...(paintTool && { paintTool, textId: null }) });
     }
 }
 

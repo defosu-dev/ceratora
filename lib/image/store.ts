@@ -55,8 +55,11 @@ export interface Edits {
     cornerRadius: number;
     background: BackgroundEdit;
     strokes: PaintStroke[];
-    /** Undone strokes, for redo. */
-    undone: PaintStroke[];
+    /** The strokes before each change, for undo and redo. */
+    past: PaintStroke[][];
+    future: PaintStroke[][];
+    /** Names the last change; the same one again is a part of it. */
+    lastChange: string | null;
 }
 
 export interface Entry {
@@ -136,7 +139,9 @@ export const NEW_EDITS: Edits = {
     cornerRadius: 0,
     background: { removed: false, softness: 0, fill: { kind: "transparent" } },
     strokes: [],
-    undone: [],
+    past: [],
+    future: [],
+    lastChange: null,
 };
 
 const SETTINGS_KEY = "ceratora-image-settings";
@@ -577,33 +582,41 @@ export function editImages(scope: Scope, change: (entry: Entry) => Partial<Edits
     scheduleEstimates();
 }
 
-export const addStroke = (stroke: PaintStroke) =>
+const MAX_UNDO = 100;
+
+/**
+ * Changes strokes and texts so that it can be undone. Changes in a row with
+ * the same `name`, such as from dragging a slider, are undone together.
+ */
+export const changeStrokes = (change: (strokes: PaintStroke[]) => PaintStroke[], name: string | null = null) =>
     editImages("one", ({ edits }) => ({
-        strokes: [...edits.strokes, stroke],
-        undone: [],
+        strokes: change(edits.strokes),
+        past: name !== null && name === edits.lastChange ? edits.past : [...edits.past, edits.strokes].slice(-MAX_UNDO),
+        future: [],
+        lastChange: name,
     }));
 
+export const addStroke = (stroke: PaintStroke) => changeStrokes((strokes) => [...strokes, stroke]);
+
+export const updateStroke = (id: string, change: (stroke: PaintStroke) => PaintStroke, name?: string) =>
+    changeStrokes(
+        (strokes) => strokes.map((stroke) => (stroke.id === id ? change(stroke) : stroke)),
+        name && `${name}/${id}`,
+    );
+
 export const undoStroke = () =>
-    editImages("one", ({ edits }) => {
-        const last = edits.strokes.at(-1);
-        return last
-            ? {
-                  strokes: edits.strokes.slice(0, -1),
-                  undone: [...edits.undone, last],
-              }
-            : {};
-    });
+    editImages("one", ({ edits: { strokes, past, future } }) =>
+        past.length > 0
+            ? { strokes: past.at(-1)!, past: past.slice(0, -1), future: [...future, strokes], lastChange: null }
+            : {},
+    );
 
 export const redoStroke = () =>
-    editImages("one", ({ edits }) => {
-        const next = edits.undone.at(-1);
-        return next
-            ? {
-                  strokes: [...edits.strokes, next],
-                  undone: edits.undone.slice(0, -1),
-              }
-            : {};
-    });
+    editImages("one", ({ edits: { strokes, past, future } }) =>
+        future.length > 0
+            ? { strokes: future.at(-1)!, past: [...past, strokes], future: future.slice(0, -1), lastChange: null }
+            : {},
+    );
 
 // -------------------------------------------------------------- processing
 

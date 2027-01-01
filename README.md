@@ -2,7 +2,7 @@
 
 Image and code tools that work in the browser. Files are never uploaded.
 
-- **Image tools:** open HEIC and other formats, convert to WebP, AVIF, PNG or JPEG, compress to a target size, crop and resize, rename, round corners, remove the background, draw.
+- **Image tools:** open HEIC and other formats, convert to WebP, AVIF, PNG or JPEG, compress to a target size, crop and resize, rename, round corners, remove the background, draw, add text.
 - **Code tools:** 15 tools (JSON, CSS, SVG, SQL, JWT, regex, favicon and others). Smart paste opens the one that fits.
 - Installs as an app and works offline after the first visit.
 - Ukrainian, English and Russian.

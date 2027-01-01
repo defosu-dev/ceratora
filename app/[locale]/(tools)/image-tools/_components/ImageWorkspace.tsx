@@ -77,6 +77,10 @@ function useShortcuts() {
                     return openTool("draw", "eraser");
                 case "KeyL":
                     return openTool("draw", "line");
+                case "KeyT":
+                    // Otherwise the letter gets typed into the new text.
+                    e.preventDefault();
+                    return openTool("draw", "text");
                 case "BracketLeft":
                     return resizeBrush(-1);
                 case "BracketRight":

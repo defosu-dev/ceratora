@@ -12,17 +12,29 @@ export interface CropRect {
 
 export type CropHandle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
-export type PaintTool = "brush" | "eraser" | "line";
+export type PaintTool = "brush" | "eraser" | "line" | "text";
 
-/** A stroke; points and size are fractions of the source image. */
+export type TextFont = "sans" | "serif" | "mono";
+
+export interface TextStyle {
+    font: TextFont;
+    bold: boolean;
+    align: "left" | "center" | "right";
+    /** A plate or an outline keeps text readable on any photo. */
+    look: "plain" | "outline" | "plate";
+}
+
+/** A stroke or a text; points and size are fractions of the source image. */
 export interface PaintStroke {
     id: string;
     tool: PaintTool;
     /** Ignored by the eraser. */
     color: string;
-    /** Line width as a fraction of the image width. */
+    /** Line width, or font size, as a fraction of the image width. */
     size: number;
     points: [number, number][];
+    /** Only for the "text" tool. */
+    text?: TextStyle & { value: string };
     hidden?: boolean;
 }
 

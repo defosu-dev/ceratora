@@ -13,6 +13,7 @@ import {
     type LucideIcon,
     Maximize2,
     MousePointer2,
+    Type,
     ZoomIn,
     ZoomOut,
 } from "lucide-react";
@@ -42,7 +43,7 @@ function PaletteButton({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-                "group relative flex size-10 items-center max-[379px]:size-8.5 justify-center rounded-sm transition-[color,background-color,scale] duration-120 active:scale-92 disabled:text-tx-3 disabled:opacity-50",
+                "group relative flex size-10 items-center max-[429px]:size-9 max-[379px]:size-8 justify-center rounded-sm transition-[color,background-color,scale] duration-120 active:scale-92 disabled:text-tx-3 disabled:opacity-50",
                 active ? "bg-act text-act-ic" : "text-tx-2 hover:bg-raise hover:text-tx",
             )}
         >
@@ -75,7 +76,8 @@ export function ToolPalette({
     const tool = useImageStore((state) => state.tool);
     const locked = useImageStore((state) => state.phase !== "edit");
     const paintTool = useUi((state) => state.paintTool);
-    const erasing = tool === "draw" && paintTool === "eraser";
+    /** These have their own buttons; the brush and lines share one. */
+    const own = paintTool === "eraser" || paintTool === "text";
     const tools: { id: Tool; icon: LucideIcon; label: string; key: string }[] = [
         { id: "preview", icon: MousePointer2, label: t.toolPreview, key: "V" },
         { id: "crop", icon: Crop, label: t.toolCrop, key: "C" },
@@ -96,16 +98,24 @@ export function ToolPalette({
                     icon={icon}
                     label={label}
                     shortcut={key}
-                    active={tool === id && !locked && !(id === "draw" && erasing)}
+                    active={tool === id && !locked && !(id === "draw" && own)}
                     disabled={locked}
-                    onClick={() => openTool(id, id === "draw" && paintTool === "eraser" ? "brush" : undefined)}
+                    onClick={() => openTool(id, id === "draw" && own ? "brush" : undefined)}
                 />
             ))}
+            <PaletteButton
+                icon={Type}
+                label={t.text}
+                shortcut="T"
+                active={tool === "draw" && paintTool === "text" && !locked}
+                disabled={locked}
+                onClick={() => openTool("draw", "text")}
+            />
             <PaletteButton
                 icon={Eraser}
                 label={t.eraser}
                 shortcut="E"
-                active={erasing && !locked}
+                active={tool === "draw" && paintTool === "eraser" && !locked}
                 disabled={locked}
                 onClick={() => openTool("draw", "eraser")}
             />

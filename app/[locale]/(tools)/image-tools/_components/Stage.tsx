@@ -10,7 +10,6 @@ import { shellMessages } from "@/lib/i18n/shell";
 import { CropUtils } from "@/lib/image/geometry";
 import { compose, finish, getOutputSize } from "@/lib/image/render";
 import {
-    addStroke,
     editImages,
     type Entry,
     getCurrentEstimate,
@@ -30,6 +29,7 @@ import {
     ArrowLeftRight,
     ArrowRight,
     Brush,
+    Type,
     Check,
     Columns2,
     Loader2,
@@ -41,7 +41,7 @@ import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState
 import { usePreviewImages } from "../_hooks/usePreviewImages";
 import { useZoomViewport } from "../_hooks/useZoomViewport";
 import { CropEditor } from "./CropEditor";
-import { PaintLayer } from "./PaintLayer";
+import { DrawView } from "./DrawView";
 import { ToolPalette } from "./ToolPalette";
 import { openTool, uiStore, useUi } from "./uiState";
 
@@ -242,7 +242,7 @@ export function Stage() {
     const phase = useImageStore((state) => state.phase);
     const run = useImageStore((state) => state.run);
     const names = useOutputNames();
-    const { paintTool, paintColor, paintSize, cropScope, peeking, renamingId } = useUi((state) => state);
+    const { paintTool, cropScope, peeking, renamingId } = useUi((state) => state);
 
     const running = phase === "processing" && run !== null;
     const entry: Entry | null = running ? (entries.find((e) => e.id === run.current) ?? active) : active;
@@ -404,7 +404,7 @@ export function Stage() {
                             <div className="hidden lg:block">
                                 <Ruler length={natural.height} size={height} vertical />
                             </div>
-                            <div key={entry.id} className="checker absolute inset-0 animate-fade overflow-hidden">
+                            <div key={entry.id} className="checker absolute inset-0 animate-fade overflow-clip">
                                 {!shown && entry.thumbUrl && (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img
@@ -414,15 +414,7 @@ export function Stage() {
                                     />
                                 )}
                                 {shown && tool === "draw" && !running ? (
-                                    <PaintLayer
-                                        image={shown}
-                                        alt={entry.file.name}
-                                        strokes={entry.edits.strokes}
-                                        tool={paintTool}
-                                        color={paintColor}
-                                        size={paintSize}
-                                        onStroke={addStroke}
-                                    />
+                                    <DrawView image={shown} entry={entry} />
                                 ) : shown && before && tool === "compare" ? (
                                     <CompareView
                                         before={<Pixels image={before} alt={t.original} />}
@@ -547,9 +539,13 @@ export function Stage() {
                         </span>
                     ) : tool === "draw" ? (
                         <span className="hidden lg:block">
-                            <Hint icon={Brush} keys={["[", "]"]}>
-                                {t.hintDraw}
-                            </Hint>
+                            {paintTool === "text" ? (
+                                <Hint icon={Type}>{t.hintText}</Hint>
+                            ) : (
+                                <Hint icon={Brush} keys={["[", "]"]}>
+                                    {t.hintDraw}
+                                </Hint>
+                            )}
                         </span>
                     ) : !entries.some((e) => e.selected) ? (
                         <Hint icon={Check} keys={["Ctrl A"]} onClick={() => selectAll()}>

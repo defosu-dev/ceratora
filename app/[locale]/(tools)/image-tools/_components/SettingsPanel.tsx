@@ -24,6 +24,7 @@ import { getUniqueName } from "@/lib/image/names";
 import { FORMAT_LABELS, RECIPES, type RecipeId } from "@/lib/image/settings";
 import {
     type CropAspect,
+    changeStrokes,
     deleteRecipe,
     editImages,
     isIncluded,
@@ -38,20 +39,27 @@ import {
     setOutput,
     setSettings,
     undoStroke,
+    updateStroke,
     useActiveEntry,
     useImageStore,
     useOutputNames,
 } from "@/lib/image/store";
 import { isSvg } from "@/lib/image/decode";
-import type { BackgroundEdit, BackgroundFill, EncodedImage, PaintTool } from "@/lib/image/types";
+import type { BackgroundEdit, BackgroundFill, EncodedImage, PaintTool, TextStyle } from "@/lib/image/types";
 import { stripExtension } from "@/lib/image/names";
+import { TEXT_FONTS, TEXT_SIZE } from "@/lib/image/text";
 import { cn } from "@/lib/utils";
 import * as SliderPrimitive from "@radix-ui/react-slider";
 import {
+    AlignCenter,
+    AlignLeft,
+    AlignRight,
+    Bold,
     Bookmark,
     Brush,
     Camera,
     CaseLower,
+    CaseSensitive,
     ChevronDown,
     CircleCheck,
     Crop,
@@ -70,6 +78,7 @@ import {
     Images,
     type LucideIcon,
     Palette,
+    RectangleEllipsis,
     Redo2,
     RotateCcw,
     Scaling,
@@ -82,15 +91,18 @@ import {
     SquareRoundCorner,
     Target,
     Trash2,
+    Type,
     Undo2,
 } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { applyCrop, ASPECTS, getAspectRatio } from "./Stage";
 import { cornerIcon, ratioIcon } from "./shapeIcons";
 import { getTotals } from "./totals";
 import {
     openTool,
     PAINT_SIZE,
+    selectText,
+    setText,
     type SectionId,
     toggleSection,
     uiStore,
@@ -861,54 +873,110 @@ function BackgroundSection() {
     );
 }
 
-const PAINT_ICONS: Record<PaintTool, LucideIcon> = { brush: Brush, eraser: Eraser, line: Slash };
+const PAINT_ICONS: Record<PaintTool, LucideIcon> = { brush: Brush, eraser: Eraser, line: Slash, text: Type };
+
+/** Looks of the selected text, or of the next one. */
+function TextSettings({ text }: { text?: TextStyle }) {
+    const t = useText(imageMessages);
+    const shell = useText(shellMessages);
+    const next = useUi((state) => state.textStyle);
+    const { font, bold, align, look } = text ?? next;
+    return (
+        <>
+            <Note>{text ? t.textSelected : t.textNew}</Note>
+            <div>
+                <Label>{t.textLook}</Label>
+                <Choice
+                    label={t.textLook}
+                    value={look}
+                    onChange={(value) => setText({ look: value })}
+                    options={[
+                        { value: "plain", label: t.lookPlain, icon: Type },
+                        { value: "outline", label: t.lookOutline, icon: CaseSensitive },
+                        { value: "plate", label: t.lookPlate, icon: RectangleEllipsis },
+                    ]}
+                    className="[&_button]:text-xs"
+                />
+            </div>
+            <div>
+                <Label>{t.font}</Label>
+                <Segmented
+                    label={t.font}
+                    value={font}
+                    onChange={(value) => setText({ font: value })}
+                    options={(["sans", "serif", "mono"] as const).map((value) => ({
+                        value,
+                        label: <span className="text-sm tracking-normal normal-case" style={{ fontFamily: TEXT_FONTS[value] }}>{t[`font_${value}`]}</span>,
+                    }))}
+                />
+            </div>
+            <div className="flex items-center gap-4">
+                <div className="min-w-0 flex-1">
+                    <Toggle icon={Bold} label={t.bold} checked={bold} onChange={(value) => setText({ bold: value })} onLabel={shell.on} offLabel={shell.off} />
+                </div>
+                <div role="radiogroup" aria-label={t.align} className="flex gap-1">
+                    {([["left", AlignLeft, t.alignLeft], ["center", AlignCenter, t.alignCenter], ["right", AlignRight, t.alignRight]] as const).map(([value, icon, label]) => (
+                        <IconButton key={value} role="radio" aria-checked={align === value} icon={icon} label={label} active={align === value} onClick={() => setText({ align: value })} />
+                    ))}
+                </div>
+            </div>
+        </>
+    );
+}
 
 function DrawingSection() {
     const t = useText(imageMessages);
     const entry = useActiveEntry();
-    const { paintTool, paintColor, paintSize } = useUi((state) => state);
+    const { paintTool, paintColor, paintSize, textId, textSize } = useUi((state) => state);
     if (!entry) return null;
-    const { strokes, undone } = entry.edits;
-    const toolNames = { brush: t.brush, eraser: t.eraser, line: t.line };
+    const { strokes, past, future } = entry.edits;
+    const toolNames = { brush: t.brush, eraser: t.eraser, line: t.line, text: t.text };
+    const isText = paintTool === "text";
+    const selected = isText ? strokes.find((stroke) => stroke.id === textId) : undefined;
+    const size = isText ? (selected?.size ?? textSize) : paintSize;
+    const color = selected?.color ?? paintColor;
     return (
         <>
             <div>
                 <Label>{t.toolLabel}</Label>
                 <Choice
                     label={t.toolLabel}
+                    columns={4}
                     value={paintTool}
                     onChange={(tool) => openTool("draw", tool)}
                     options={[
                         { value: "brush", label: t.brush, icon: PAINT_ICONS.brush, hint: "B" },
-                        { value: "eraser", label: t.eraser, icon: PAINT_ICONS.eraser, hint: "E" },
                         { value: "line", label: t.line, icon: PAINT_ICONS.line, hint: "L" },
+                        { value: "text", label: t.text, icon: PAINT_ICONS.text, hint: "T" },
+                        { value: "eraser", label: t.eraser, icon: PAINT_ICONS.eraser, hint: "E" },
                     ]}
                 />
             </div>
+            {isText && <TextSettings text={selected?.text} />}
             <div>
-                <Label className="mb-1" right={<span className="font-mono text-[0.8125rem]">{Math.max(1, Math.round(paintSize * entry.width))} px</span>}>
+                <Label className="mb-1" right={<span className="font-mono text-[0.8125rem]">{Math.max(1, Math.round(size * entry.width))} px</span>}>
                     {t.size}
                 </Label>
                 <BlockSlider
                     label={t.size}
-                    {...PAINT_SIZE}
-                    value={paintSize}
-                    onChange={(size) => uiStore.set({ paintSize: size })}
+                    {...(isText ? TEXT_SIZE : PAINT_SIZE)}
+                    value={size}
+                    onChange={(value) => (isText ? setText({ size: value }) : uiStore.set({ paintSize: value }))}
                 />
             </div>
             {paintTool !== "eraser" && (
                 <div>
                     <Label>{t.color}</Label>
-                    <ColorPicker label={t.color} value={paintColor} onChange={(color) => uiStore.set({ paintColor: color })} />
+                    <ColorPicker label={t.color} value={color} onChange={(value) => (isText ? setText({ color: value }) : uiStore.set({ paintColor: value }))} />
                 </div>
             )}
             <div>
                 <Label
                     right={
                         <span className="flex gap-1">
-                            <IconButton icon={Undo2} label={`${t.undo} (Ctrl Z)`} disabled={strokes.length === 0} onClick={undoStroke} className="size-6.5" />
-                            <IconButton icon={Redo2} label={`${t.redo} (Ctrl ⇧ Z)`} disabled={undone.length === 0} onClick={redoStroke} className="size-6.5" />
-                            <IconButton icon={Trash2} label={t.clear} disabled={strokes.length === 0} onClick={() => editImages("one", () => ({ strokes: [], undone: [] }))} className="size-6.5" />
+                            <IconButton icon={Undo2} label={`${t.undo} (Ctrl Z)`} disabled={past.length === 0} onClick={undoStroke} className="size-6.5" />
+                            <IconButton icon={Redo2} label={`${t.redo} (Ctrl ⇧ Z)`} disabled={future.length === 0} onClick={redoStroke} className="size-6.5" />
+                            <IconButton icon={Trash2} label={t.clear} disabled={strokes.length === 0} onClick={() => changeStrokes(() => [])} className="size-6.5" />
                         </span>
                     }
                 >
@@ -923,17 +991,29 @@ function DrawingSection() {
                             {stroke.tool !== "eraser" && (
                                 <i className="size-2.5 rounded-full border border-line-3" style={{ backgroundColor: stroke.color }} />
                             )}
-                            <span className={cn("label flex-1 text-[0.625rem]", stroke.hidden ? "text-tx-3 line-through" : "text-tx-2")}>
-                                {String(i + 1).padStart(2, "0")} · {toolNames[stroke.tool]}
-                            </span>
+                            {stroke.text ? (
+                                <button
+                                    type="button"
+                                    disabled={stroke.hidden}
+                                    onClick={() => selectText(stroke)}
+                                    className={cn(
+                                        "min-w-0 flex-1 truncate text-left text-xs",
+                                        stroke.hidden ? "text-tx-3 line-through" : stroke.id === textId ? "text-acc-tx" : "text-tx hover:text-acc-tx",
+                                    )}
+                                >
+                                    {stroke.text.value}
+                                </button>
+                            ) : (
+                                <span className={cn("label flex-1 text-[0.625rem]", stroke.hidden ? "text-tx-3 line-through" : "text-tx-2")}>
+                                    {String(i + 1).padStart(2, "0")} · {toolNames[stroke.tool]}
+                                </span>
+                            )}
                             <button
                                 type="button"
                                 aria-label={stroke.hidden ? t.showStroke : t.hideStroke}
                                 title={stroke.hidden ? t.showStroke : t.hideStroke}
                                 onClick={() =>
-                                    editImages("one", ({ edits }) => ({
-                                        strokes: edits.strokes.map((s) => (s.id === stroke.id ? { ...s, hidden: !s.hidden } : s)),
-                                    }))
+                                    updateStroke(stroke.id, (s) => ({ ...s, hidden: !s.hidden }))
                                 }
                                 className="flex size-7 items-center justify-center text-tx-3 hover:text-tx"
                             >
@@ -944,9 +1024,7 @@ function DrawingSection() {
                                 aria-label={t.deleteStroke}
                                 title={t.deleteStroke}
                                 onClick={() =>
-                                    editImages("one", ({ edits }) => ({
-                                        strokes: edits.strokes.filter((s) => s.id !== stroke.id),
-                                    }))
+                                    changeStrokes((all) => all.filter((s) => s.id !== stroke.id))
                                 }
                                 className="-ml-2 flex size-7 items-center justify-center text-tx-3 hover:text-err"
                             >
@@ -960,6 +1038,9 @@ function DrawingSection() {
         </>
     );
 }
+
+/** There is nowhere to scroll until the section has opened. */
+const SECTION_OPENS_MS = 260;
 
 /**
  * Recipe and all settings. On small screens the closed sheet shows only the
@@ -978,6 +1059,22 @@ export function SettingsPanel({
     const entry = useActiveEntry();
     const section = useUi((state) => state.section);
     const names = useOutputNames();
+    const panelRef = useRef<HTMLDivElement>(null);
+
+    // The last section, and a long one: bring it up when a tool opens it.
+    const isDrawing = section === "drawing";
+    useEffect(() => {
+        if (!isDrawing || view !== "column") return;
+        const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const timer = setTimeout(
+            () =>
+                panelRef.current
+                    ?.querySelector("h3 [aria-expanded=true]")
+                    ?.scrollIntoView({ block: "start", behavior: isCalm ? "auto" : "smooth" }),
+            SECTION_OPENS_MS,
+        );
+        return () => clearTimeout(timer);
+    }, [isDrawing, view]);
 
     const isEmpty = entries.length === 0;
     const count = entries.filter(isIncluded).length;
@@ -1015,7 +1112,7 @@ export function SettingsPanel({
     }
 
     return (
-        <div lang={locale}>
+        <div ref={panelRef} lang={locale}>
             <div className="mb-3 flex h-7 items-center gap-4">
                 <h2 className="label font-semibold">{t.recipe}</h2>
                 <p className="truncate text-xs text-tx-3">

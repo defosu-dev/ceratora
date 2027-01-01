@@ -1,10 +1,11 @@
 // lib/image/paint.ts
 
+import { drawText } from "./text";
 import type { PaintStroke } from "./types";
 
 type Context2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
-/** Draws one stroke onto a canvas of the image (any resolution). */
+/** Draws one stroke or text onto a canvas of the image (any resolution). */
 export function drawStroke(
     ctx: Context2D,
     stroke: PaintStroke,
@@ -13,6 +14,7 @@ export function drawStroke(
 ) {
     const [first, ...rest] = stroke.points;
     if (!first || stroke.hidden) return;
+    if (stroke.tool === "text") return drawText(ctx, stroke, width, height);
     const erase = stroke.tool === "eraser";
     ctx.save();
     ctx.globalCompositeOperation = erase ? "destination-out" : "source-over";

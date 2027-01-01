@@ -21,7 +21,7 @@ import { type ReactNode, useState } from "react";
 import { getResultTotals } from "./BatchViews";
 import { getTotals } from "./totals";
 import { openTool } from "./uiState";
-import { editImages, useActiveEntry } from "@/lib/image/store";
+import { changeStrokes, editImages, useActiveEntry } from "@/lib/image/store";
 import { CropUtils } from "@/lib/image/geometry";
 
 /** Up to eight bars, one per file or per group of files. */
@@ -105,7 +105,7 @@ export function SummaryBar({ onProcess, mobile }: { onProcess: () => void; mobil
             : active.edits.cropAspect === "free" ? t.free : active.edits.cropAspect === "original" ? t.asOriginal : active.edits.cropAspect;
         buttons = (
             <div className="flex gap-2.5">
-                <HudButton kind="dashed" size="lg" icon={RotateCcw} className="flex-1" onClick={() => editImages("one", () => isCrop ? { crop: null, cropAspect: "free" } : { strokes: [], undone: [] })}>{t.clear}</HudButton>
+                <HudButton kind="dashed" size="lg" icon={RotateCcw} className="flex-1" onClick={() => isCrop ? editImages("one", () => ({ crop: null, cropAspect: "free" })) : changeStrokes(() => [])}>{t.clear}</HudButton>
                 <HudButton kind="primary" size="lg" icon={Check} className="flex-1" onClick={() => openTool("preview")}>{t.done}</HudButton>
             </div>
         );
