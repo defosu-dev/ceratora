@@ -191,16 +191,16 @@ function CornersDemo() {
 }
 
 function DrawDemo({ note }: { note: string }) {
-    const stroke = { fill: "none", stroke: "#ff5b1f", strokeWidth: 5, strokeLinecap: "round", strokeLinejoin: "round", pathLength: 1, strokeDasharray: "1 2" } as const;
+    const stroke = { fill: "none", stroke: "#ff5b1f", strokeWidth: 10, strokeLinecap: "round", strokeLinejoin: "round", pathLength: 1, strokeDasharray: "1 2" } as const;
     return (
         <>
-            <Image src="/home/vase.webp" alt="" width={1200} height={800} unoptimized loading="lazy" className={cn(FILL, "object-[50%_38%]")} />
-            <svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
-                <path className="demo animate-[stroke_6s]" {...stroke} d="M350 28c-44-10-84 24-88 92-4 76 24 150 82 152 62 2 88-78 76-152-10-62-44-94-96-88" />
-                <path className="demo animate-[stroke_6s] [animation-delay:500ms]" {...stroke} d="M152 128c26-26 60-30 92-8" />
-                <path className="demo animate-[stroke_6s] [animation-delay:800ms]" {...stroke} d="M228 98l17 23-28 7" />
+            <Image src="/home/vase.webp" alt="" width={1200} height={800} unoptimized loading="lazy" className={FILL} />
+            <svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
+                <path className="demo animate-[stroke_6s]" {...stroke} d="M742 232c-58-16-112 48-116 164-4 112 42 190 104 188 66-2 104-84 98-192-6-104-48-172-112-166" />
+                <path className="demo animate-[stroke_6s] [animation-delay:500ms]" {...stroke} d="M430 372c44-50 106-60 164-18" />
+                <path className="demo animate-[stroke_6s] [animation-delay:800ms]" {...stroke} d="M566 312l32 44-54 12" />
             </svg>
-            <span className="demo absolute top-[36%] left-[6%] animate-[type_6s] text-xl font-semibold text-[#ff7a3d] sm:left-[9%] sm:text-2xl">{note}</span>
+            <span className="demo absolute top-[40%] left-[8%] animate-[type_6s] text-xl font-semibold text-[#ff7a3d] sm:left-[18%] sm:text-2xl">{note}</span>
         </>
     );
 }
