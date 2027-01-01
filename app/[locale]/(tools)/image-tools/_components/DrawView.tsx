@@ -5,6 +5,7 @@ import { imageMessages } from "@/lib/i18n/image";
 import { addStroke, changeStrokes, type Entry, updateStroke } from "@/lib/image/store";
 import { getInk, getTextSize, LINE_HEIGHT, PLATE, TEXT_FONTS, TEXT_SIZE } from "@/lib/image/text";
 import type { PaintStroke } from "@/lib/image/types";
+import { getAlt } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { type CSSProperties, type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PaintLayer } from "./PaintLayer";
@@ -32,7 +33,7 @@ export function DrawView({ image, entry }: { image: ImageBitmap | OffscreenCanva
         <>
             <PaintLayer
                 image={image}
-                alt={entry.file.name}
+                alt={getAlt(entry.file.name)}
                 strokes={shown}
                 tool={paintTool}
                 color={paintColor}

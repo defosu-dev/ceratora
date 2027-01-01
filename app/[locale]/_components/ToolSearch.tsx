@@ -21,7 +21,7 @@ const IMAGE_KEYWORDS: Record<string, string> = {
     rename: "name назва ім'я имя название",
     corners: "radius round радіус круглі круглые радиус",
     background: "transparent cutout вирізати прозорий прозрачный вырезать",
-    draw: "text arrow line eraser brush підпис стрілка пензель подпись стрелка кисть",
+    draw: "text arrow line eraser brush підпис стрілка пензель гумка ластик подпись стрелка кисть",
 };
 
 interface Hit {

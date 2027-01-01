@@ -16,6 +16,7 @@ import {
     Toggle,
 } from "@/components/hud";
 import { BackgroundRemover } from "@/lib/backgroundRemover";
+import { getKilobytes } from "@/lib/files";
 import { format } from "@/lib/i18n";
 import { imageMessages } from "@/lib/i18n/image";
 import { shellMessages } from "@/lib/i18n/shell";
@@ -219,11 +220,12 @@ function RecipeActions() {
 }
 
 function RecipeTiles({ disabled, compact }: { disabled?: boolean; compact?: boolean }) {
+    const KB = getKilobytes(useAppProvider().locale);
     const t = useText(imageMessages);
     const recipe = useImageStore((state) => state.settings.recipe);
     const saved = useImageStore((state) => state.recipes);
     const tiles: { id: RecipeId; icon: LucideIcon; name: string; hint: string }[] = [
-        { id: "web", icon: Globe, name: t.recipeWeb, hint: `WebP ≤${RECIPES.web.maxKB} KB` },
+        { id: "web", icon: Globe, name: t.recipeWeb, hint: `WebP ≤${RECIPES.web.maxKB} ${KB}` },
         { id: "lossless", icon: Gem, name: t.recipeLossless, hint: "PNG · 100%" },
         { id: "social", icon: Share2, name: t.recipeSocial, hint: "JPEG · 1080" },
         { id: "custom", icon: SlidersHorizontal, name: t.recipeCustom, hint: t.recipeCustomHint },
@@ -231,7 +233,7 @@ function RecipeTiles({ disabled, compact }: { disabled?: boolean; compact?: bool
             id,
             icon: Bookmark,
             name,
-            hint: `${FORMAT_LABELS[format]} ${mode === "manual" ? `${quality}%` : maxKB === null ? "" : `≤${maxKB} KB`}`,
+            hint: `${FORMAT_LABELS[format]} ${mode === "manual" ? `${quality}%` : maxKB === null ? "" : `≤${maxKB} ${KB}`}`,
         })),
     ];
     return (
@@ -303,6 +305,7 @@ function WeightNotes() {
 const TARGET_MAX = 250;
 
 function OutputSection() {
+    const KB = getKilobytes(useAppProvider().locale);
     const t = useText(imageMessages);
     const shell = useText(shellMessages);
     const settings = useImageStore((state) => state.settings);
@@ -347,11 +350,11 @@ function OutputSection() {
                             <span className="flex items-center gap-1.5 font-mono text-[0.8125rem]">
                                 ≤
                                 <NumberField
-                                    label={`${t.targetSize}, KB`}
+                                    label={`${t.targetSize}, ${KB}`}
                                     value={maxKB}
                                     onChange={(value) => setOutput({ maxKB: value })}
                                     max={100000}
-                                    suffix="KB"
+                                    suffix={KB}
                                     placeholder="∞"
                                     className="h-7 w-22"
                                     inputClassName="text-right"
@@ -422,7 +425,7 @@ function OutputSection() {
                                         : "border-line-2 text-tx-2 hover:border-line-3 hover:text-tx",
                                 )}
                             >
-                                {limit === null ? t.noLimit : `${limit} KB`}
+                                {limit === null ? t.noLimit : `${limit} ${KB}`}
                             </button>
                         ))}
                     </div>
@@ -1076,6 +1079,7 @@ export function SettingsPanel({
 }) {
     const compact = view !== "column";
     const { locale } = useAppProvider();
+    const KB = getKilobytes(locale);
     const t = useText(imageMessages);
     const settings = useImageStore((state) => state.settings);
     const entries = useImageStore((state) => state.entries);
@@ -1104,7 +1108,7 @@ export function SettingsPanel({
     const selectable = entries.filter((item) => !item.unreadable).length;
     const nothingSelected = !isEmpty && count === 0;
     const edits = entry?.edits ?? NEW_EDITS;
-    const quality = settings.mode === "manual" ? `${settings.quality}%` : settings.maxKB === null ? t.noLimit : `≤${settings.maxKB} KB`;
+    const quality = settings.mode === "manual" ? `${settings.quality}%` : settings.maxKB === null ? t.noLimit : `≤${settings.maxKB} ${KB}`;
     const limit = [settings.maxWidth, settings.maxHeight];
     const sizeValue = [
         edits.crop && t.cropMark,

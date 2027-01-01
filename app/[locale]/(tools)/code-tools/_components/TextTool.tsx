@@ -131,7 +131,7 @@ export function TextTool<M extends string>(props: TextToolProps<M>) {
             : props.showChange
               ? { tone: change < 0 ? "ok" : "mute", text: formatChange(change) }
               : { tone: "ok", text: t.valid };
-    const outText = !hasOutput ? "–" : output === "" ? formatBytes(outBytes) : `${formatBytes(outBytes)} · ${outLines}`;
+    const outText = !hasOutput ? "–" : output === "" ? formatBytes(outBytes, locale) : `${formatBytes(outBytes, locale)} · ${outLines}`;
     const problemCount = plural(locale, problems.length, t.problemCount);
     const download = props.onDownload ?? (() => downloadText(output, props.downloadName));
 
@@ -150,7 +150,7 @@ export function TextTool<M extends string>(props: TextToolProps<M>) {
             sections={props.sections}
             onText={receive}
             onFile={props.onFile}
-            recent={{ title, info: hasOutput && !pending && !inputView ? formatBytes(outBytes) : null }}
+            recent={{ title, info: hasOutput && !pending && !inputView ? formatBytes(outBytes, locale) : null }}
             summary={
                 hasProblems
                     ? {
@@ -162,9 +162,9 @@ export function TextTool<M extends string>(props: TextToolProps<M>) {
                       }
                     : {
                           label: t.youGet,
-                          value: hasOutput ? formatBytes(outBytes) : pending && hasInput ? t.working : "–",
+                          value: hasOutput ? formatBytes(outBytes, locale) : pending && hasInput ? t.working : "–",
                           hint: hasOutput
-                              ? (props.summaryHint ?? `${outLines} · ${format(t.fromSize, { size: formatBytes(inBytes) })}`)
+                              ? (props.summaryHint ?? `${outLines} · ${format(t.fromSize, { size: formatBytes(inBytes, locale) })}`)
                               : t.waiting,
                           tag,
                           meter: { value: hasOutput ? (props.showChange ? outBytes / (inBytes || 1) : 1) : 0, tone: "ok" },
@@ -190,7 +190,7 @@ export function TextTool<M extends string>(props: TextToolProps<M>) {
                 hasProblems
                     ? undefined
                     : {
-                          before: [t.input, hasInput ? `${formatBytes(inBytes)}${inputView ? "" : ` · ${inLines}`}` : "–"],
+                          before: [t.input, hasInput ? `${formatBytes(inBytes, locale)}${inputView ? "" : ` · ${inLines}`}` : "–"],
                           after: [t.output, outText],
                           tag,
                           hint: props.readoutHint ?? (props.canFormatInput ? { text: t.formatsInput, key: "Ctrl ⇧ F" } : undefined),

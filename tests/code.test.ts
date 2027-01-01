@@ -274,7 +274,7 @@ describe("color", () => {
 describe("regex", () => {
     const t = translate(regexMessages, "en");
     it("explains a pattern", async () => {
-        const parts = await explainPattern(String.raw`(?<user>[\w.+-]+)@\d{2,}`, "g", t);
+        const parts = await explainPattern(String.raw`(?<user>[\w.+-]+)@\d{2,}`, "g", t, "en");
         expect(parts.map((part) => [part.raw, part.text, part.depth])).toEqual([
             [String.raw`(?<user>[\w.+-]+)`, "Group “user”", 0],
             [String.raw`[\w.+-]+`, "One of: a Latin letter, digit or _, ., +, -, 1 or more times", 1],
@@ -282,6 +282,13 @@ describe("regex", () => {
             [String.raw`\d{2,}`, "a digit, 2 or more times", 0],
         ]);
         expect(splitPattern("/a\\/b/gi")).toEqual({ pattern: "a\\/b", flags: "gi" });
+    });
+
+    it("counts in the plural forms of the language", async () => {
+        const explain = async (pattern: string) =>
+            (await explainPattern(pattern, "", translate(regexMessages, "uk"), "uk"))[0].text;
+        expect(await explain(String.raw`\d{3}`)).toBe("цифра, рівно 3 рази");
+        expect(await explain(String.raw`\d{5}`)).toBe("цифра, рівно 5 разів");
     });
 });
 

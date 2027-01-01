@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppProvider } from "@/app/[locale]/_components/AppProvider";
 import { useText } from "@/app/[locale]/_components/useText";
 import { HudButton } from "@/components/hud";
 import {
@@ -10,6 +11,7 @@ import {
     splitDataUri,
     wrapLines,
 } from "@/lib/code/encode";
+import { getAlt } from "@/lib/site";
 import { openText, useToolSettings, useToolText } from "@/lib/code/store";
 import { downloadBlob, formatBytes } from "@/lib/files";
 import { codeMessages, encodeMessages } from "@/lib/i18n/code";
@@ -29,6 +31,7 @@ const DEFAULTS = {
 
 /** A file inside Base64: a picture is shown, anything else is offered. */
 function FileView({ blob, name }: { blob: Blob; name: string }) {
+    const { locale } = useAppProvider();
     const t = useText(encodeMessages);
     const code = useText(codeMessages);
     const url = useBlobUrl(blob.type.startsWith("image/") ? blob : null);
@@ -36,19 +39,20 @@ function FileView({ blob, name }: { blob: Blob; name: string }) {
         <div className="flex size-full flex-col items-center justify-center gap-4 p-6 text-center">
             {url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={url} alt="" className="checker max-h-[70%] max-w-full border border-line-2 object-contain" />
+                <img src={url} alt={getAlt(name)} className="checker max-h-[70%] max-w-full border border-line-2 object-contain" />
             ) : (
                 <FileIcon className="size-8 text-tx-3" />
             )}
             <p className="text-[0.8125rem] text-tx-2">{t.binary}</p>
             <HudButton icon={Download} onClick={() => downloadBlob(blob, name)}>
-                {code.download} · {formatBytes(blob.size)}
+                {code.download} · {formatBytes(blob.size, locale)}
             </HudButton>
         </div>
     );
 }
 
 export function Base64Tool() {
+    const { locale } = useAppProvider();
     const code = useText(codeMessages);
     const t = useText(encodeMessages);
     const [text] = useToolText("base64");
@@ -137,7 +141,7 @@ export function Base64Tool() {
                               <div className="flex size-full flex-col items-center justify-center gap-2 p-6 text-center">
                                   <FileIcon className="size-8 text-tx-3" />
                                   <p className="max-w-full truncate font-mono text-[0.8125rem]">{source.name}</p>
-                                  <p className="font-mono text-xs text-tx-3">{formatBytes(source.size)}</p>
+                                  <p className="font-mono text-xs text-tx-3">{formatBytes(source.size, locale)}</p>
                               </div>
                           ),
                       }

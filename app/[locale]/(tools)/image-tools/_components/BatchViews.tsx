@@ -17,6 +17,7 @@ import {
     setSettings,
     useImageStore,
 } from "@/lib/image/store";
+import { getAlt } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, ArrowRight, Check, Columns2, Cpu, Download, FileArchive, Files, Folder } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -81,10 +82,10 @@ export function ProcessingPanel({ run }: { run: BatchRun }) {
                             <span className="shrink-0 text-tx-3">[{line.time}]</span>
                             <span className={cn("min-w-0 break-words", line.kind === "failed" && "text-err")}>
                                 {line.kind === "start"
-                                    ? format(t.logStart, { files: plural(locale, line.count!, t.fileCount), size: formatBytes(line.bytes!) })
+                                    ? format(t.logStart, { files: plural(locale, line.count!, t.fileCount), size: formatBytes(line.bytes!, locale) })
                                     : line.kind === "failed"
                                       ? `${line.name} → ${t.logFailed}`
-                                      : `${line.name} → ${line.kept ? t.keptMark : `${line.quality}%`} · ${formatBytes(line.bytes!)}`}
+                                      : `${line.name} → ${line.kept ? t.keptMark : `${line.quality}%`} · ${formatBytes(line.bytes!, locale)}`}
                             </span>
                         </li>
                     ))}
@@ -94,7 +95,7 @@ export function ProcessingPanel({ run }: { run: BatchRun }) {
             <KeyValue
                 items={[
                     { label: t.doneCount, value: format(t.ofCount, { i: run.done.length, n: run.ids.length }) },
-                    { label: t.savedSoFar, value: formatBytes(Math.max(0, run.saved)), tone: "ok" },
+                    { label: t.savedSoFar, value: formatBytes(Math.max(0, run.saved), locale), tone: "ok" },
                 ]}
             />
             <div className="hidden lg:block">
@@ -132,8 +133,8 @@ export function ResultsPanel() {
             <div className="hidden lg:block">
                 <KeyValue
                     items={[
-                        { label: t.before, value: formatBytes(before) },
-                        { label: t.after, value: formatBytes(after) },
+                        { label: t.before, value: formatBytes(before, locale) },
+                        { label: t.after, value: formatBytes(after, locale) },
                         // Files that were ready before the click take no time.
                         ...(elapsed < 0.1
                             ? []
@@ -150,7 +151,7 @@ export function ResultsPanel() {
                         value={settings.downloadAs}
                         onChange={(downloadAs) => setSettings({ downloadAs })}
                         options={[
-                            { value: "zip", label: ".zip", icon: FileArchive, hint: format(t.oneFile, { size: formatBytes(after) }) },
+                            { value: "zip", label: ".zip", icon: FileArchive, hint: format(t.oneFile, { size: formatBytes(after, locale) }) },
                             { value: "files", label: t.asFiles, icon: Files, hint: plural(locale, results.length, t.fileCount) },
                         ]}
                     />
@@ -198,12 +199,12 @@ export function ResultsView() {
                 </p>
                 <div>
                     <p className="flex items-center gap-2.5 font-mono text-lg font-medium lg:text-2xl">
-                        {formatBytes(before)} <ArrowRight className="size-5 text-tx-3" /> {formatBytes(after)}
+                        {formatBytes(before, locale)} <ArrowRight className="size-5 text-tx-3" /> {formatBytes(after, locale)}
                     </p>
                     <p className="mt-1 text-sm text-tx-2">
                         {after <= before
-                            ? format(t.savedAcross, { size: formatBytes(before - after), files })
-                            : format(t.grewAcross, { size: formatBytes(after - before) })}
+                            ? format(t.savedAcross, { size: formatBytes(before - after, locale), files })
+                            : format(t.grewAcross, { size: formatBytes(after - before, locale) })}
                     </p>
                 </div>
             </div>
@@ -243,7 +244,7 @@ export function ResultsView() {
                             <span className="checker h-10 w-14 overflow-hidden rounded-sm lg:h-11 lg:w-16">
                                 {entry?.thumbUrl && (
                                     // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={entry.thumbUrl} alt="" className="size-full object-cover" />
+                                    <img src={entry.thumbUrl} alt={getAlt(entry.file.name)} className="size-full object-cover" />
                                 )}
                             </span>
                             <span className="min-w-0">
@@ -253,14 +254,14 @@ export function ResultsView() {
                                     {result.folder && ` · ${result.folder}`}
                                 </span>
                                 <span className="font-mono text-[0.6875rem] text-tx-3 lg:hidden">
-                                    {formatBytes(result.originalSize)} → {formatBytes(result.blob.size)}
+                                    {formatBytes(result.originalSize, locale)} → {formatBytes(result.blob.size, locale)}
                                 </span>
                             </span>
                             <span className="hidden font-mono text-[0.6875rem] text-tx-2 lg:block">{result.width}×{result.height}</span>
                             <span className="hidden items-center gap-2 font-mono text-xs whitespace-nowrap lg:flex">
-                                <s className="text-tx-3">{formatBytes(result.originalSize)}</s>
+                                <s className="text-tx-3">{formatBytes(result.originalSize, locale)}</s>
                                 <ArrowRight className="size-3 text-tx-3" />
-                                <b className="font-medium">{formatBytes(result.blob.size)}</b>
+                                <b className="font-medium">{formatBytes(result.blob.size, locale)}</b>
                             </span>
                             <span className={cn("font-mono text-[0.6875rem]", rowChange < 0 ? "text-ok" : "text-tx-2")}>{formatChange(rowChange)}</span>
                             <span className="relative flex justify-end gap-2">

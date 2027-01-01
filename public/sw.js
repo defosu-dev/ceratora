@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "ceratora-";
-const CACHE_VERSION = "v4";
+const CACHE_VERSION = "v5";
 const STATIC_CACHE = `${CACHE_PREFIX}static-${CACHE_VERSION}`;
 const PAGE_CACHE = `${CACHE_PREFIX}pages-${CACHE_VERSION}`;
 const RSC_CACHE = `${CACHE_PREFIX}rsc-${CACHE_VERSION}`;
@@ -51,7 +51,6 @@ const STATIC_PUBLIC_EXACT = new Set([
     "/icon.png",
     "/apple-icon.png",
     "/libarchive.wasm",
-    "/og-image.webp",
 ]);
 
 self.addEventListener("install", (event) => {

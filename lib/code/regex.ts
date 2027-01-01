@@ -4,7 +4,7 @@
 // the page, while a worker can be stopped.
 
 import type { AST } from "@eslint-community/regexpp";
-import { format, type Translated } from "../i18n";
+import { format, type Locale, plural, type Translated } from "../i18n";
 import type { regexMessages } from "../i18n/regex";
 import type { RegexRequest, RegexResponse } from "./regex.worker";
 
@@ -66,7 +66,7 @@ export interface Explained {
 type Messages = Translated<typeof regexMessages>;
 
 /** What each part of a pattern means, from left to right. */
-export async function explainPattern(pattern: string, flags: string, t: Messages): Promise<Explained[]> {
+export async function explainPattern(pattern: string, flags: string, t: Messages, locale: Locale): Promise<Explained[]> {
     const { RegExpParser } = await import("@eslint-community/regexpp");
     const tree = new RegExpParser({ ecmaVersion: 2025 }).parsePattern(pattern, 0, pattern.length, {
         unicode: flags.includes("u"),
@@ -114,7 +114,7 @@ export async function explainPattern(pattern: string, flags: string, t: Messages
             : min === 0 && max === Infinity ? t.zeroOrMore
             : min === 1 && max === Infinity ? t.oneOrMore
             : max === Infinity ? format(t.atLeast, { min })
-            : min === max ? format(t.exactly, { min })
+            : min === max ? plural(locale, min, t.exactly)
             : format(t.between, { min, max });
         return greedy ? count : `${count}, ${t.lazy}`;
     };

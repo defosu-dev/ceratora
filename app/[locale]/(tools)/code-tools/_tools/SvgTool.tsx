@@ -400,7 +400,7 @@ export function SvgTool() {
         <Sheet
             tag={t.code}
             error={problem !== null}
-            meta={text ? `${fileName ? `${fileName} · ` : ""}${formatBytes(inBytes)}` : code.empty}
+            meta={text ? `${fileName ? `${fileName} · ` : ""}${formatBytes(inBytes, locale)}` : code.empty}
             actions={inputActions}
         >
             <CodeEditor
@@ -426,21 +426,21 @@ export function SvgTool() {
                 { id: "export", icon: ImageDown, label: t.exportMode, hint: t.exportHint },
             ]}
             onText={receive}
-            recent={{ title: fileName ?? "svg", info: hasOutput && !cleaned.pending ? formatBytes(outBytes) : null }}
+            recent={{ title: fileName ?? "svg", info: hasOutput && !cleaned.pending ? formatBytes(outBytes, locale) : null }}
             sections={isExport ? exportSections : editSections}
             summary={
                 isExport
                     ? {
                           label: code.youGet,
-                          value: hasOutput && image.value ? formatBytes(image.value.size) : "–",
+                          value: hasOutput && image.value ? formatBytes(image.value.size, locale) : "–",
                           hint: hasOutput ? `${imageName} · ${dimensions}` : code.waiting,
                       }
                     : problem
                       ? { label: code.problems, value: "1", tone: "err", hint: code.pausedTitle, meter: { value: 0, tone: "err" } }
                       : {
                             label: code.youGet,
-                            value: hasOutput ? formatBytes(outBytes) : "–",
-                            hint: hasOutput ? format(code.fromSize, { size: formatBytes(inBytes) }) : code.waiting,
+                            value: hasOutput ? formatBytes(outBytes, locale) : "–",
+                            hint: hasOutput ? format(code.fromSize, { size: formatBytes(inBytes, locale) }) : code.waiting,
                             tag: hasOutput ? changeTag : undefined,
                             meter: { value: hasOutput ? outBytes / inBytes : 0, tone: "ok" },
                         }
@@ -470,14 +470,14 @@ export function SvgTool() {
                 isExport
                     ? {
                           before: [t.from, text ? `${fileName ?? "SVG"} · ${size.width} × ${size.height}` : "–"],
-                          after: [formatName, hasOutput && image.value ? `${dimensions} · ${formatBytes(image.value.size)}` : "–"],
+                          after: [formatName, hasOutput && image.value ? `${dimensions} · ${formatBytes(image.value.size, locale)}` : "–"],
                           hint: { text: t.sharp, key: "SVG" },
                       }
                     : problem
                       ? undefined
                       : {
-                            before: [t.original, text ? formatBytes(inBytes) : "–"],
-                            after: [t.cleaned, hasOutput ? formatBytes(outBytes) : "–"],
+                            before: [t.original, text ? formatBytes(inBytes, locale) : "–"],
+                            after: [t.cleaned, hasOutput ? formatBytes(outBytes, locale) : "–"],
                             tag: hasOutput ? changeTag : undefined,
                             hint: scripts > 0 ? { text: format(t.scriptCount, { n: scripts }), key: "!" } : undefined,
                         }

@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return getPageMetadata({
         locale,
         path: `/code-tools/${tool.id}`,
-        title: `${tool.name[language]}: ${tool.summary[language]}`,
+        title: tool.title[language],
         description: tool.description[language],
     });
 }

@@ -6,7 +6,9 @@ import { useText } from "@/app/[locale]/_components/useText";
 import { Brackets, HudButton, stagger } from "@/components/hud";
 import { format, LOCALES } from "@/lib/i18n";
 import { imageMessages } from "@/lib/i18n/image";
+import { photoMessages } from "@/lib/i18n/photos";
 import { getSampleThumbnail, type Sample, SAMPLES } from "@/lib/image/samples";
+import { getAlt } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { ClipboardPaste, FolderOpen, ImagePlus, Loader2, type LucideIcon } from "lucide-react";
 import Image from "next/image";
@@ -72,6 +74,7 @@ export function EmptyState({
     onSample: (sample: Sample) => Promise<void>;
     dragging: boolean;
 }) {
+    const photos = useText(photoMessages);
     const t = useText(imageMessages);
     const { locale } = useAppProvider();
     const language = LOCALES.indexOf(locale);
@@ -102,7 +105,7 @@ export function EmptyState({
                                 >
                                     <Image
                                         src={getSampleThumbnail(name)}
-                                        alt=""
+                                        alt={getAlt(photos[name])}
                                         fill
                                         unoptimized
                                         className="object-cover transition-transform duration-500 ease-out group-hover:scale-108"

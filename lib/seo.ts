@@ -1,6 +1,7 @@
 // lib/seo.ts
 
 import type { Metadata } from "next";
+import { SITE_NAME } from "./site";
 import { DEFAULT_LOCALE, type Locale, LOCALES } from "./i18n";
 
 /** Public address, set on the server that builds the site. */
@@ -24,6 +25,9 @@ export const getAlternates = (path: string) => ({
     "x-default": `/${DEFAULT_LOCALE}${path}`,
 });
 
+/** What a search engine shows, and the tab of the browser. */
+export const getFullTitle = (title: string) => `${title} · ${SITE_NAME}`;
+
 /** `path` starts with a slash, or is empty for the home page. */
 export function getPageMetadata({
     locale,
@@ -37,20 +41,21 @@ export function getPageMetadata({
     description: string;
 }): Metadata {
     const url = `/${locale}${path}`;
-    const images = [{ url: "/og-image.webp", width: 1200, height: 630 }];
+    const fullTitle = getFullTitle(title);
+    const images = [{ url: "/og-image.jpg", width: 1200, height: 630, type: "image/jpeg", alt: SITE_NAME }];
     return {
-        title,
+        title: { absolute: fullTitle },
         description,
         alternates: { canonical: url, languages: getAlternates(path) },
         openGraph: {
             type: "website",
-            siteName: "Ceratora",
+            siteName: SITE_NAME,
             locale: OG_LOCALES[locale],
             url,
-            title,
+            title: fullTitle,
             description,
             images,
         },
-        twitter: { card: "summary_large_image", title, description, images },
+        twitter: { card: "summary_large_image", title: fullTitle, description, images },
     };
 }

@@ -23,6 +23,7 @@ import { downloadBlob, formatBytes } from "@/lib/files";
 import { plural } from "@/lib/i18n";
 import { codeMessages, faviconMessages, svgMessages } from "@/lib/i18n/code";
 import { useStore } from "@/lib/store";
+import { getAlt } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { AppWindow, Copy, FolderOpen, Package, Replace } from "lucide-react";
 import { useMemo, useRef } from "react";
@@ -56,7 +57,7 @@ function SizeTile({ size, name, tag, blob, shown, mask }: { size: number; name: 
             <div className="flex flex-1 items-center justify-center rounded-sm border border-line bg-raise">
                 <span className="relative" style={{ width: shown, height: shown }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {url && <img src={url} alt="" className="size-full" />}
+                    {url && <img src={url} alt={getAlt(`Favicon ${size} × ${size}`)} className="size-full" />}
                     {url && mask && (
                         <i
                             aria-hidden
@@ -66,9 +67,9 @@ function SizeTile({ size, name, tag, blob, shown, mask }: { size: number; name: 
                     )}
                 </span>
             </div>
-            <p className="flex items-baseline gap-2 px-1 pt-2 pb-0.5">
+            <p className="flex flex-wrap items-baseline justify-between gap-x-2 px-1 pt-2 pb-0.5">
                 <span className="font-mono text-[0.8125rem] font-medium">{size}</span>
-                <span className="label min-w-0 flex-1 truncate text-[0.5625rem] text-tx-3">{name}</span>
+                <span className="label truncate text-[0.5625rem] text-tx-3 max-sm:order-last max-sm:basis-full sm:min-w-0 sm:flex-1">{name}</span>
                 {tag && <span className="label text-[0.5625rem] text-acc-tx">{tag}</span>}
             </p>
         </li>
@@ -81,7 +82,7 @@ function BrowserTab({ blob, title, name, isDark }: { blob: Blob | null; title: s
         <div className={cn("flex h-11 items-end rounded-md px-2", isDark ? "bg-[#202124] text-[#e8eaed]" : "bg-[#dee1e6] text-[#202124]")}>
             <span className={cn("flex h-9 max-w-58 min-w-0 flex-[2] items-center gap-2.5 rounded-t-md px-3 text-xs", isDark ? "bg-[#35363a]" : "bg-white")}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {url ? <img src={url} alt="" className="size-4" /> : <i className="size-4 rounded-full bg-current opacity-20" />}
+                {url ? <img src={url} alt={getAlt("Favicon")} className="size-4" /> : <i className="size-4 rounded-full bg-current opacity-20" />}
                 <span className="truncate">{title}</span>
             </span>
             <span className="ml-auto truncate pb-3 pl-2 text-[0.6875rem] opacity-80">{name}</span>
@@ -237,7 +238,7 @@ export function FaviconTool() {
                                                   className="flex h-8 w-full items-center justify-between gap-3 border-b border-line font-mono text-xs hover:text-acc-tx"
                                               >
                                                   <span className="truncate">{name}</span>
-                                                  <span className="shrink-0 text-tx-3">{formatBytes(blob.size)}</span>
+                                                  <span className="shrink-0 text-tx-3">{formatBytes(blob.size, locale)}</span>
                                               </button>
                                           </li>
                                       ))}
@@ -249,7 +250,7 @@ export function FaviconTool() {
             ]}
             summary={{
                 label: code.youGet,
-                value: isReady ? formatBytes(result.size) : pack.pending ? code.working : "–",
+                value: isReady ? formatBytes(result.size, locale) : pack.pending ? code.working : "–",
                 hint: hasFailed ? t.unreadable : isReady ? (isPack ? plural(locale, files.length, t.fileCount) : `favicon.ico · ${ICO_SIZES.join(", ")}`) : "PNG, JPG, WebP, SVG",
                 ...(hasFailed && { tone: "err" as const }),
             }}
@@ -270,7 +271,7 @@ export function FaviconTool() {
                 </>
             }
             readout={{
-                before: isPack ? [t.pack, isReady ? `${plural(locale, files.length, t.fileCount)} · ${formatBytes(result.size)}` : "–"] : [t.source, file?.name ?? svgName ?? "–"],
+                before: isPack ? [t.pack, isReady ? `${plural(locale, files.length, t.fileCount)} · ${formatBytes(result.size, locale)}` : "–"] : [t.source, file?.name ?? svgName ?? "–"],
                 after: ["favicon.ico", ICO_SIZES.join(" + ")],
                 hint: { text: t.copyHead, key: "Ctrl ⇧ C" },
             }}
@@ -286,7 +287,7 @@ export function FaviconTool() {
                         >
                             {sourceUrl && !hasFailed ? (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src={sourceUrl} alt="" className="size-30 object-contain" />
+                                <img src={sourceUrl} alt={getAlt(t.source)} className="size-30 object-contain" />
                             ) : (
                                 <>
                                     <FolderOpen className="size-6 text-acc-tx" />

@@ -156,7 +156,7 @@ export function CssTool() {
             downloadLabel={isMin ? ".min.css" : ".css"}
             primary="download"
             showChange={isMin}
-            readoutHint={isMin ? (result.value?.gzip ? { text: `gzip ≈ ${formatBytes(result.value.gzip)}`, key: "gz" } : undefined) : { text: code.formatsInput, key: "Ctrl ⇧ F" }}
+            readoutHint={isMin ? (result.value?.gzip ? { text: `gzip ≈ ${formatBytes(result.value.gzip, locale)}`, key: "gz" } : undefined) : { text: code.formatsInput, key: "Ctrl ⇧ F" }}
             canFormatInput={!isMin}
             sections={[
                 ...(isMin

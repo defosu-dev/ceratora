@@ -2,7 +2,10 @@
 
 import { formatBytes, formatChange, getChange } from "@/lib/files";
 import { homeMessages } from "@/lib/i18n/home";
+import { useAppProvider } from "@/app/[locale]/_components/AppProvider";
 import { useText } from "@/app/[locale]/_components/useText";
+import { photoMessages } from "@/lib/i18n/photos";
+import { getAlt } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { MoveHorizontal } from "lucide-react";
 import Image from "next/image";
@@ -14,7 +17,9 @@ const CHIP = "label absolute bottom-0 flex h-7 items-center gap-2 border bg-bg/8
 
 /** The same photo before and after, with a line to drag. */
 export function Compare({ className, photoClassName }: { className?: string; photoClassName?: string }) {
+    const { locale } = useAppProvider();
     const t = useText(homeMessages);
+    const photos = useText(photoMessages);
     const [split, setSplit] = useState<number | null>(null);
     return (
         <div
@@ -23,10 +28,10 @@ export function Compare({ className, photoClassName }: { className?: string; pho
         >
             {/* The black of the photo is never darker than the page. */}
             <div className={cn("absolute inset-0 mix-blend-lighten", photoClassName)}>
-                <Image src={HERO.src} alt={t.heroAlt} width={1600} height={1067} unoptimized preload className={PHOTO} />
+                <Image src={HERO.src} alt={getAlt(photos.helmet)} width={1600} height={1067} unoptimized preload className={PHOTO} />
                 <Image
                     src={HERO.original}
-                    alt=""
+                    alt={getAlt(photos.helmet)}
                     width={1600}
                     height={1067}
                     unoptimized
@@ -39,9 +44,9 @@ export function Compare({ className, photoClassName }: { className?: string; pho
                     <MoveHorizontal className="size-4" />
                 </span>
                 <span className="absolute bottom-16 left-0 lg:bottom-5">
-                    <span className={cn(CHIP, "right-3 border-line-3 text-tx-2")}>JPG {formatBytes(HERO.before)}</span>
+                    <span className={cn(CHIP, "right-3 border-line-3 text-tx-2")}>JPG {formatBytes(HERO.before, locale)}</span>
                     <span className={cn(CHIP, "left-3 border-acc/60 font-semibold text-tx")}>
-                        WebP {formatBytes(HERO.after)}
+                        WebP {formatBytes(HERO.after, locale)}
                         <span className="hidden text-ok sm:inline">{formatChange(getChange(HERO.before, HERO.after))}</span>
                     </span>
                 </span>

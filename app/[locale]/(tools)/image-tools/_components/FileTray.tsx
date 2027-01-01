@@ -21,6 +21,7 @@ import {
     useOutputNames,
 } from "@/lib/image/store";
 import { withTransition } from "@/lib/motion";
+import { getAlt } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Check, Loader2, PenLine, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -124,7 +125,7 @@ function FileCard({ entry, index }: { entry: Entry; index: number }) {
                     >
                         {entry.thumbUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={entry.thumbUrl} alt="" className="size-full animate-fade object-cover" />
+                            <img src={entry.thumbUrl} alt={getAlt(entry.file.name)} className="size-full animate-fade object-cover" />
                         ) : (
                             !entry.unreadable && (
                                 <Loader2 className="absolute inset-0 m-auto size-4 animate-spin text-tx-3" />
@@ -177,13 +178,13 @@ function FileCard({ entry, index }: { entry: Entry; index: number }) {
                         </span>
                     ) : (
                         <>
-                            <span className="hidden text-tx-3 lg:inline">{formatBytes(entry.file.size)}</span>
+                            <span className="hidden text-tx-3 lg:inline">{formatBytes(entry.file.size, locale)}</span>
                             {isIncluded(entry) ? (
                                 <>
                                     <ArrowRight className="hidden size-3 text-tx-3 lg:block" />
                                     <span className="truncate font-medium">
                                         {image
-                                            ? formatBytes(image.blob.size)
+                                            ? formatBytes(image.blob.size, locale)
                                             : hasFailed(entry, settings, estimates)
                                               ? t.failedMark
                                               : "…"}
@@ -274,13 +275,13 @@ export function FileTray({ onAdd }: { onAdd: () => void }) {
     const summary = run
         ? format(t.ofCount, { i: run.done.length, n: run.ids.length })
         : phase === "results"
-          ? `${plural(locale, results.length, t.fileCount)} · ${formatBytes(results.reduce((sum, item) => sum + item.blob.size, 0))}`
+          ? `${plural(locale, results.length, t.fileCount)} · ${formatBytes(results.reduce((sum, item) => sum + item.blob.size, 0), locale)}`
           : entries.length === 0
             ? t.noFiles
             : [
                   format(t.selectedOf, { i: included.length, n: entries.length }),
                   included.length > 0 &&
-                      `${formatBytes(totals.before)}${totals.after === null ? "" : ` → ${formatBytes(totals.after)}`}`,
+                      `${formatBytes(totals.before, locale)}${totals.after === null ? "" : ` → ${formatBytes(totals.after, locale)}`}`,
               ]
                   .filter(Boolean)
                   .join(" · ");

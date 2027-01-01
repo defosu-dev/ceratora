@@ -73,7 +73,7 @@ export function SummaryBar({ onProcess, mobile }: { onProcess: () => void; mobil
         title = t.yourFiles;
         value = <CountBytes value={totals.after} />;
         change = totals.change;
-        hint = format(t.fromTotal, { size: formatBytes(totals.before), files: plural(locale, results.length, t.fileCount) });
+        hint = format(t.fromTotal, { size: formatBytes(totals.before, locale), files: plural(locale, results.length, t.fileCount) });
         tones = results.map((result) => (getChange(result.originalSize, result.blob.size) <= -20 ? "ok" : "mute"));
         buttons = (
             <div className="flex gap-2.5">
@@ -114,7 +114,7 @@ export function SummaryBar({ onProcess, mobile }: { onProcess: () => void; mobil
             const totals = getTotals(included, settings, estimates);
             value = totals.files.length === 0 ? "–" : totals.after === null ? t.calculating : <CountBytes value={totals.after} />;
             change = totals.after === null ? null : getChange(totals.before, totals.after);
-            hint = format(t.fromTotal, { size: formatBytes(totals.before), files: plural(locale, totals.files.length, t.fileCount) });
+            hint = format(t.fromTotal, { size: formatBytes(totals.before, locale), files: plural(locale, totals.files.length, t.fileCount) });
             tones = totals.images.map((image, i) =>
                 !image ? "off" : getChange(totals.files[i].file.size, image.blob.size) <= -20 ? "ok" : "mute",
             );

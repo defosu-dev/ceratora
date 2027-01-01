@@ -59,7 +59,7 @@ function BatchChip() {
                 {progress !== null
                     ? format(t.working, { p: Math.round(progress * 100) })
                     : count > 0
-                      ? `${plural(locale, count, t.files)} · ${formatBytes(bytes)}`
+                      ? `${plural(locale, count, t.files)} · ${formatBytes(bytes, locale)}`
                       : t.noFiles}
             </span>
             <i

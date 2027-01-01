@@ -10,6 +10,8 @@ import { CODE_TOOLS } from "@/lib/code/tools";
 import { format, isLocale, type Locale, LOCALE_NAMES, LOCALES, type Text, translate } from "@/lib/i18n";
 import { COMPARISON, FAQ, homeMessages } from "@/lib/i18n/home";
 import { getPageMetadata, SITE_URL } from "@/lib/seo";
+import { photoMessages } from "@/lib/i18n/photos";
+import { getAlt } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import {
     AppWindow,
@@ -89,13 +91,13 @@ function Section({ id, name, right, title, intro, extra, className, children }: 
 }
 
 /** The photo of a shop, rough before the work and cut out after it. */
-function StepPhoto({ finished }: { finished: boolean }) {
+function StepPhoto({ finished, alt }: { finished: boolean; alt: string }) {
     return (
         <span className={cn("relative m-1.5 block size-17 lg:size-36", finished ? "checker" : "border border-dashed border-line-3 p-1")}>
             <Brackets size={9} offset={5} className={finished ? "text-acc" : "text-tx-3"} />
             <Image
                 src={finished ? "/home/finished.webp" : "/home/pixels.webp"}
-                alt=""
+                alt={getAlt(alt)}
                 width={finished ? 400 : 26}
                 height={finished ? 400 : 26}
                 unoptimized
@@ -117,7 +119,7 @@ function Screenshot({ name, alt, locale, eager }: { name: string; alt: string; l
         <Image
             key={theme}
             src={`/home/${name}-${locale}-${theme}.webp`}
-            alt={alt}
+            alt={getAlt(alt)}
             width={1440}
             height={1000}
             unoptimized
@@ -219,6 +221,7 @@ export default async function HomePage({ params }: PageProps) {
     if (!isLocale(locale)) notFound();
     const t = translate(homeMessages, locale);
     const language = LOCALES.indexOf(locale);
+    const photos = translate(photoMessages, locale);
     const images = `/${locale}/image-tools`;
     const code = `/${locale}/code-tools`;
 
@@ -382,7 +385,7 @@ export default async function HomePage({ params }: PageProps) {
                                 {steps.map(({ icon: Icon, title, hint }, i) => (
                                     <li key={title} className="relative flex gap-4 pb-7 last:pb-0 lg:block lg:pb-0">
                                         <span aria-hidden className="order-last ml-auto flex h-20 shrink-0 items-center lg:mb-7 lg:ml-0 lg:h-40">
-                                            {i === 1 ? <Chip className="h-full w-auto" /> : <StepPhoto finished={i === 2} />}
+                                            {i === 1 ? <Chip className="h-full w-auto" /> : <StepPhoto finished={i === 2} alt={i === 2 ? photos.cutout : photos.pixels} />}
                                         </span>
                                         {i < 2 && <i aria-hidden className="absolute top-14 bottom-0 left-6.75 w-0.5 bg-acc lg:hidden" />}
                                         <span
@@ -548,7 +551,7 @@ export default async function HomePage({ params }: PageProps) {
             </section>
 
             <section className="dark relative mt-20 overflow-clip border-y border-line bg-[#0b0c0e] text-tx lg:mt-32">
-                <Image src="/home/city.webp" alt="" width={2240} height={960} unoptimized loading="lazy" className="parallax absolute inset-0 size-full object-cover object-[12%_50%] sm:object-center" />
+                <Image src="/home/city.webp" alt={getAlt(photos.city)} width={2240} height={960} unoptimized loading="lazy" className="parallax absolute inset-0 size-full object-cover object-[12%_50%] sm:object-center" />
                 <Live aria-hidden className="scanlines absolute inset-0 overflow-clip [&[data-live=false]>i]:hidden">
                     <Rain />
                 </Live>

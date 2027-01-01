@@ -1,8 +1,10 @@
 import { IMAGE_ROWS, type ToolRow } from "@/app/[locale]/_components/toolRows";
 import { Brackets, Tag } from "@/components/hud";
 import { formatBytes, formatChange, getChange } from "@/lib/files";
-import { format, type Locale, LOCALES, plural, translate } from "@/lib/i18n";
+import { format, type Locale, LOCALES, plural, translate, type Translated } from "@/lib/i18n";
 import { homeMessages } from "@/lib/i18n/home";
+import { photoMessages } from "@/lib/i18n/photos";
+import { getAlt } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { ArrowRight, ArrowUpRight, Repeat } from "lucide-react";
 import Image from "next/image";
@@ -41,21 +43,23 @@ function Tile({ row, locale, className, children }: { row: ToolRow; locale: Loca
     );
 }
 
-function BackgroundDemo() {
+type Photos = Translated<typeof photoMessages>;
+
+function BackgroundDemo({ photos }: { photos: Photos }) {
     return (
         <div className="checker absolute inset-0">
-            <Image src="/home/cutout.webp" alt="" width={900} height={1126} unoptimized className={cn(FILL, "object-[50%_70%]")} />
+            <Image src="/home/cutout.webp" alt={getAlt(photos.cutout)} width={900} height={1126} unoptimized className={cn(FILL, "object-[50%_70%]")} />
             {/* Goes on without a break: stopping it midway would be a jump. */}
             <div className="demo demo-loop absolute inset-0 animate-[peel_9s] overflow-hidden will-change-transform [mask-image:linear-gradient(90deg,#000_88%,transparent)] [transform:translateX(-50%)]">
                 <div className="demo demo-loop absolute inset-0 animate-[peel-back_9s] will-change-transform [transform:translateX(50%)]">
-                    <Image src="/home/product.webp" alt="" width={1200} height={1502} unoptimized className={cn(FILL, "object-[50%_70%]")} />
+                    <Image src="/home/product.webp" alt={getAlt(photos.product)} width={1200} height={1502} unoptimized className={cn(FILL, "object-[50%_70%]")} />
                 </div>
             </div>
         </div>
     );
 }
 
-function CompressDemo({ locale }: { locale: Locale }) {
+function CompressDemo({ locale, photos }: { locale: Locale; photos: Photos }) {
     const t = translate(homeMessages, locale);
     return (
         <div className="flex h-full flex-col justify-between gap-4 p-4 sm:p-6">
@@ -64,12 +68,12 @@ function CompressDemo({ locale }: { locale: Locale }) {
                     const delay = { animationDelay: `${300 + i * 180}ms` };
                     return (
                         <li key={name} className="flex items-center gap-3.5">
-                            <Image src={`/home/${name}.webp`} alt="" width={80} height={80} unoptimized loading="lazy" className="size-11 shrink-0 rounded-sm object-cover sm:size-13" />
+                            <Image src={`/home/${name}.webp`} alt={getAlt(photos[name])} width={80} height={80} unoptimized loading="lazy" className="size-11 shrink-0 rounded-sm object-cover sm:size-13" />
                             <span className="min-w-0 flex-1 font-mono text-xs">
                                 <span className="flex items-baseline justify-between gap-3">
                                     <span className="truncate">{name}.jpg</span>
                                     <span className="shrink-0 text-tx-3">
-                                        {formatBytes(before)} → <b className="font-semibold text-tx">{formatBytes(after)}</b>
+                                        {formatBytes(before, locale)} → <b className="font-semibold text-tx">{formatBytes(after, locale)}</b>
                                     </span>
                                 </span>
                                 <span className="mt-2 block h-1.5 bg-line-2">
@@ -87,7 +91,7 @@ function CompressDemo({ locale }: { locale: Locale }) {
                 <span>
                     <span className="label block text-[0.625rem] text-tx-3">{format(t.batchNote, { files: plural(locale, BATCH.length, t.photos) })}</span>
                     <span className="mt-1 block text-xl font-bold tracking-tight sm:text-3xl">
-                        {formatBytes(BATCH_BEFORE)} <span className="text-tx-3">→</span> {formatBytes(BATCH_AFTER)}
+                        {formatBytes(BATCH_BEFORE, locale)} <span className="text-tx-3">→</span> {formatBytes(BATCH_AFTER, locale)}
                     </span>
                 </span>
                 <Tag tone="ok" className="h-7 px-3 text-xs">
@@ -130,10 +134,10 @@ const RATIOS = [
     ["9:16", "crop-tall"],
 ];
 
-function ResizeDemo() {
+function ResizeDemo({ photos }: { photos: Photos }) {
     return (
         <>
-            <Image src="/home/street.webp" alt="" width={1200} height={800} unoptimized loading="lazy" className={FILL} />
+            <Image src="/home/street.webp" alt={getAlt(photos.street)} width={1200} height={800} unoptimized loading="lazy" className={FILL} />
             <span
                 className="demo absolute animate-[crop_8s] shadow-[0_0_0_60rem_rgb(8_9_10/0.68)]"
                 style={{ "--wide": "15% 8% 15% 8%", "--square": "10% 24% 10% 24%", "--tall": "6% 35% 6% 35%", inset: "15% 8% 15% 8%" } as CSSProperties}
@@ -172,12 +176,12 @@ function RenameDemo() {
     );
 }
 
-function CornersDemo() {
+function CornersDemo({ photos }: { photos: Photos }) {
     return (
         <div className="checker flex h-full items-center justify-center">
             <Image
                 src="/home/keycaps.webp"
-                alt=""
+                alt={getAlt(photos.keycaps)}
                 width={1200}
                 height={1200}
                 unoptimized
@@ -188,11 +192,11 @@ function CornersDemo() {
     );
 }
 
-function DrawDemo({ note }: { note: string }) {
+function DrawDemo({ photos, note }: { photos: Photos; note: string }) {
     const stroke = { fill: "none", stroke: "#ff5b1f", strokeWidth: 10, strokeLinecap: "round", strokeLinejoin: "round", pathLength: 1, strokeDasharray: "1 2" } as const;
     return (
         <>
-            <Image src="/home/helmet.webp" alt="" width={1200} height={800} unoptimized loading="lazy" className={FILL} />
+            <Image src="/home/helmet.webp" alt={getAlt(photos.helmet)} width={1200} height={800} unoptimized loading="lazy" className={FILL} />
             <svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
                 <path className="demo animate-[stroke_6s]" {...stroke} d="M884 322c-64-44-240-42-276 28-34 70 6 146 128 148 124 2 186-52 180-112-3-30-18-52-46-72" />
                 <path className="demo animate-[stroke_6s] [animation-delay:500ms]" {...stroke} d="M400 372c44-50 106-60 164-18" />
@@ -206,29 +210,30 @@ function DrawDemo({ note }: { note: string }) {
 /** Every image tool at work on the same photos. */
 export function ToolBento({ locale }: { locale: Locale }) {
     const t = translate(homeMessages, locale);
+    const photos = translate(photoMessages, locale);
     const small = "h-76 lg:col-span-4 lg:h-80";
     return (
         <ul className="mt-9 grid gap-3 lg:mt-14 lg:grid-cols-12">
             <Tile row={BACKGROUND} locale={locale} className="h-110 lg:col-span-5 lg:h-130">
-                <BackgroundDemo />
+                <BackgroundDemo photos={photos} />
             </Tile>
             <Tile row={COMPRESS} locale={locale} className="lg:col-span-7 lg:h-130">
-                <CompressDemo locale={locale} />
+                <CompressDemo locale={locale} photos={photos} />
             </Tile>
             <Tile row={CONVERT} locale={locale} className={small}>
                 <ConvertDemo />
             </Tile>
             <Tile row={RESIZE} locale={locale} className={small}>
-                <ResizeDemo />
+                <ResizeDemo photos={photos} />
             </Tile>
             <Tile row={RENAME} locale={locale} className={small}>
                 <RenameDemo />
             </Tile>
             <Tile row={CORNERS} locale={locale} className="h-76 lg:col-span-4 lg:h-88">
-                <CornersDemo />
+                <CornersDemo photos={photos} />
             </Tile>
             <Tile row={DRAW} locale={locale} className="h-76 lg:col-span-8 lg:h-88">
-                <DrawDemo note={t.drawNote} />
+                <DrawDemo photos={photos} note={t.drawNote} />
             </Tile>
         </ul>
     );

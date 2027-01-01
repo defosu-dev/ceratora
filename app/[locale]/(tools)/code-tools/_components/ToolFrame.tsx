@@ -261,7 +261,7 @@ export function ToolFrame<M extends string>({
                                     value={mode}
                                     onChange={onMode}
                                     options={modes.map(({ id: value, label }) => ({ value, label }))}
-                                    className="min-w-0 flex-[1.2] [&_button]:h-full [&_button]:px-1"
+                                    className="grid shrink-0 auto-cols-fr grid-flow-col [&_button]:h-full [&_button]:px-2"
                                 />
                             )}
                         </div>

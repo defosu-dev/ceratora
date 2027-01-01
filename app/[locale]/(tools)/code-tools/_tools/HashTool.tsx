@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppProvider } from "@/app/[locale]/_components/AppProvider";
 import { useCopy } from "@/app/[locale]/_components/useCopy";
 import { useText } from "@/app/[locale]/_components/useText";
 import { Choice, Field, HudButton, Label, Note } from "@/components/hud";
@@ -23,6 +24,7 @@ const DEFAULTS = {
 };
 
 export function HashTool() {
+    const { locale } = useAppProvider();
     const code = useText(codeMessages);
     const t = useText(hashMessages);
     const copy = useCopy();
@@ -123,7 +125,7 @@ export function HashTool() {
             summary={{
                 label: secret ? "HMAC-SHA-256" : "SHA-256",
                 value: main.value ? `${main.value.slice(0, 12)}…` : "–",
-                hint: isFile ? (file?.name ?? t.chooseFile) : formatBytes(size),
+                hint: isFile ? (file?.name ?? t.chooseFile) : formatBytes(size, locale),
                 ...(expected.trim() && { tag: { tone: match ? ("ok" as const) : ("err" as const), text: match ? "=" : "≠" } }),
             }}
             buttons={
@@ -132,7 +134,7 @@ export function HashTool() {
                 </HudButton>
             }
             readout={{
-                before: [code.input, isFile && !file ? "–" : formatBytes(size)],
+                before: [code.input, isFile && !file ? "–" : formatBytes(size, locale)],
                 after: [t.results, String(HASH_NAMES.length)],
                 hint: { text: code.privateNote },
             }}
@@ -140,7 +142,7 @@ export function HashTool() {
             <div className="flex min-h-0 flex-1 flex-col gap-4">
                 <Sheet
                     tag={code.input}
-                    meta={isFile ? (file?.name ?? code.empty) : text ? formatBytes(size) : code.empty}
+                    meta={isFile ? (file?.name ?? code.empty) : text ? formatBytes(size, locale) : code.empty}
                     className="h-45 shrink-0 lg:h-auto lg:min-h-35 lg:flex-1 lg:shrink"
                     actions={
                         <InputActions

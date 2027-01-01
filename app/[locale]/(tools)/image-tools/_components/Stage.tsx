@@ -25,6 +25,7 @@ import {
 import { FORMAT_LABELS } from "@/lib/image/settings";
 import type { RenderOptions } from "@/lib/image/types";
 import { Ruler } from "@/components/hud/ruler";
+import { getAlt } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import {
     ArrowLeft,
@@ -494,7 +495,7 @@ export function Stage() {
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img
                                         src={entry.thumbUrl}
-                                        alt=""
+                                        alt={getAlt(entry.file.name)}
                                         className="absolute inset-0 size-full object-cover opacity-60 blur-sm"
                                     />
                                 )}
@@ -503,25 +504,25 @@ export function Stage() {
                                 ) : shown && before && tool === "compare" ? (
                                     <CompareImages
                                         view={peeking ? "before" : compareView}
-                                        before={<Pixels image={before} alt={t.original} />}
-                                        beforeLabel={`${t.original} · ${formatBytes(entry.file.size)}`}
+                                        before={<Pixels image={before} alt={getAlt(`${t.original}, ${entry.file.name}`)} />}
+                                        beforeLabel={`${t.original} · ${formatBytes(entry.file.size, locale)}`}
                                         after={
                                             afterUrl ? (
                                                 // A blob URL can't go through next/image.
                                                 // eslint-disable-next-line @next/next/no-img-element
                                                 <img
                                                     src={afterUrl}
-                                                    alt={t.after}
+                                                    alt={getAlt(`${t.after}, ${entry.file.name}`)}
                                                     draggable={false}
                                                     className="checker absolute inset-0 size-full"
                                                 />
                                             ) : (
-                                                <Pixels image={shown} alt={t.after} className="checker" />
+                                                <Pixels image={shown} alt={getAlt(`${t.after}, ${entry.file.name}`)} className="checker" />
                                             )
                                         }
                                         afterLabel={
                                             estimate
-                                                ? `${formatLabel}${qualityLabel} · ${formatBytes(estimate.blob.size)}`
+                                                ? `${formatLabel}${qualityLabel} · ${formatBytes(estimate.blob.size, locale)}`
                                                 : t.calculating
                                         }
                                     />
@@ -532,7 +533,7 @@ export function Stage() {
                                             {leaving && !isCut && <Pixels image={leaving} alt="" />}
                                             <Pixels
                                                 image={peeking && before ? before : shown}
-                                                alt={entry.file.name}
+                                                alt={getAlt(entry.file.name)}
                                                 className={cn(leaving && !isCut && "wipe-in")}
                                                 onAnimationEnd={() => setLeaving(null)}
                                             />
@@ -577,7 +578,7 @@ export function Stage() {
                                     areaLabel={t.cropBox}
                                     onChange={(crop) => applyCrop(entry, crop, cropScope)}
                                 >
-                                    <Pixels image={shown} alt={entry.file.name} />
+                                    <Pixels image={shown} alt={getAlt(entry.file.name)} />
                                 </CropEditor>
                             )}
                             <Brackets className="text-tx" size={13} offset={7} />
@@ -599,7 +600,7 @@ export function Stage() {
                             />
                         ) : (
                             <Pair
-                                before={[t.original, `${getFormatName(entry.file)} · ${formatBytes(entry.file.size)}`]}
+                                before={[t.original, `${getFormatName(entry.file)} · ${formatBytes(entry.file.size, locale)}`]}
                                 after={[
                                     running ? t.trying : t.after,
                                     !entry.selected && !running
@@ -607,7 +608,7 @@ export function Stage() {
                                         : running
                                           ? `${formatLabel}${run.quality && run.quality < 100 ? ` ${run.quality}%` : ""}`
                                           : estimate
-                                            ? `${formatLabel}${qualityLabel} · ${formatBytes(estimate.blob.size)}`
+                                            ? `${formatLabel}${qualityLabel} · ${formatBytes(estimate.blob.size, locale)}`
                                             : failed
                                               ? t.failedEstimate
                                               : `${formatLabel} · ${t.calculating}`,

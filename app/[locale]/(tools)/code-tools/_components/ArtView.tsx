@@ -4,6 +4,7 @@ import { useText } from "@/app/[locale]/_components/useText";
 import { Brackets } from "@/components/hud";
 import { format } from "@/lib/i18n";
 import { svgMessages } from "@/lib/i18n/code";
+import { getAlt } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { Grid3x3, Minus, Plus } from "lucide-react";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
@@ -82,7 +83,7 @@ export function ArtView({
                     <div className="flex size-max min-h-full min-w-full items-center justify-center p-12">
                         <div className="relative shrink-0" style={shown}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={url} alt={t.preview} draggable={false} className="size-full" />
+                            <img src={url} alt={getAlt(t.preview)} draggable={false} className="size-full" />
                             {hasGrid && (
                                 <i
                                     aria-hidden

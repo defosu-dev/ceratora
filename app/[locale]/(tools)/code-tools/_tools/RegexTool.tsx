@@ -75,7 +75,7 @@ export function RegexTool() {
     );
     const explained = useAsync(
         JSON.stringify([pattern, flags, locale]),
-        canRun ? () => explainPattern(pattern, flags, explainTexts) : null,
+        canRun ? () => explainPattern(pattern, flags, explainTexts, locale) : null,
     );
 
     const done = run.value?.status === "done" ? run.value : null;
