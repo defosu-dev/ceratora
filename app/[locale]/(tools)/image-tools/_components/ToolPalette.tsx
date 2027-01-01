@@ -42,15 +42,15 @@ function PaletteButton({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-                "group relative flex size-10 items-center max-[379px]:size-8.5 justify-center rounded-sm transition-colors disabled:text-tx-3 disabled:opacity-50",
+                "group relative flex size-10 items-center max-[379px]:size-8.5 justify-center rounded-sm transition-[color,background-color,scale] duration-120 active:scale-92 disabled:text-tx-3 disabled:opacity-50",
                 active ? "bg-act text-act-ic" : "text-tx-2 hover:bg-raise hover:text-tx",
             )}
         >
-            <Icon className="size-4" />
+            <Icon className={cn("size-4 transition-[scale] duration-240 ease-out", active && "scale-115")} />
             <span
                 className={cn(
                     "pointer-events-none absolute left-full z-20 ml-3 hidden h-7 min-w-28 items-center justify-between gap-3 border border-line-2 bg-raise px-2.5 text-xs font-medium whitespace-nowrap text-tx shadow-float",
-                    "lg:group-hover:flex lg:group-focus-visible:flex",
+                    "animate-fade lg:group-hover:flex lg:group-focus-visible:flex",
                 )}
             >
                 {label}

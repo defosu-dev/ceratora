@@ -146,7 +146,7 @@ export function ChooseButton() {
     const t = useText(homeMessages);
     const { choose } = useDropPage();
     return (
-        <HudButton icon={Plus} onClick={choose}>
+        <HudButton kind="primary" size="lg" icon={Plus} onClick={choose} className="lg:h-11 lg:px-6">
             {t.choose}
         </HudButton>
     );
@@ -175,7 +175,7 @@ export function PasteButton() {
     const t = useText(homeMessages);
     const { paste } = useDropPage();
     return (
-        <HudButton size="lg" icon={ClipboardPaste} onClick={paste} className="w-full sm:w-50">
+        <HudButton size="lg" icon={ClipboardPaste} onClick={paste} className="lg:h-11 lg:px-6">
             {t.pasteCode}
         </HudButton>
     );

@@ -103,7 +103,9 @@ export function CodeShell({ children }: { children: ReactNode }) {
                 }}
             >
                 <ToolIndex active={active} />
-                {children}
+                <div key={segment} className="h-full min-h-0 min-w-0 animate-page">
+                    {children}
+                </div>
                 {dragging && (
                     <div className="pointer-events-none absolute inset-3 z-40 flex animate-fade items-center justify-center border-2 border-dashed border-acc bg-bg/85">
                         <p className="text-xl font-semibold">{t.dropFile}</p>

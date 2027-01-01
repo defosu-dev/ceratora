@@ -2,7 +2,7 @@
 
 import { useAppProvider } from "@/app/[locale]/_components/AppProvider";
 import { useText } from "@/app/[locale]/_components/useText";
-import { Brackets, Meter, Tag } from "@/components/hud";
+import { Brackets, Meter, stagger, Tag } from "@/components/hud";
 import { formatBytes, formatChange, getChange } from "@/lib/files";
 import { format, plural } from "@/lib/i18n";
 import { imageMessages } from "@/lib/i18n/image";
@@ -20,6 +20,7 @@ import {
     useImageStore,
     useOutputNames,
 } from "@/lib/image/store";
+import { withTransition } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Check, Loader2, PenLine, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -97,7 +98,7 @@ function FileCard({ entry, index }: { entry: Entry; index: number }) {
     };
 
     return (
-        <li className="relative shrink-0">
+        <li className="relative shrink-0 animate-push" style={{ ...stagger(index), viewTransitionName: `file-${entry.id}` }}>
             <div
                 className={cn(
                     "group relative flex w-42 flex-col rounded-md border bg-card p-2 transition-colors lg:w-53.5 lg:p-2.5",
@@ -123,7 +124,7 @@ function FileCard({ entry, index }: { entry: Entry; index: number }) {
                     >
                         {entry.thumbUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={entry.thumbUrl} alt="" className="size-full object-cover" />
+                            <img src={entry.thumbUrl} alt="" className="size-full animate-fade object-cover" />
                         ) : (
                             !entry.unreadable && (
                                 <Loader2 className="absolute inset-0 m-auto size-4 animate-spin text-tx-3" />
@@ -133,7 +134,7 @@ function FileCard({ entry, index }: { entry: Entry; index: number }) {
                             <Loader2 className="absolute inset-0 m-auto size-6 animate-spin text-acc" />
                         )}
                         {phase !== "edit" && isDone && (
-                            <span className="absolute top-1 left-1 flex size-4.5 items-center justify-center rounded-full bg-ok text-black">
+                            <span className="absolute top-1 left-1 flex size-4.5 items-center justify-center rounded-full animate-pop bg-ok text-black">
                                 <Check className="size-3" strokeWidth={3} />
                             </span>
                         )}
@@ -225,7 +226,7 @@ function FileCard({ entry, index }: { entry: Entry; index: number }) {
                                             : "border-white bg-black/40",
                                     )}
                                 >
-                                    {entry.selected && <Check className="size-3" strokeWidth={3.5} />}
+                                    {entry.selected && <Check className="size-3 animate-pop" strokeWidth={3.5} />}
                                 </span>
                             </button>
                         )}
@@ -243,7 +244,7 @@ function FileCard({ entry, index }: { entry: Entry; index: number }) {
                                 type="button"
                                 title={t.removeFile}
                                 aria-label={`${t.removeFile}: ${entry.file.name}`}
-                                onClick={() => removeEntries([entry.id])}
+                                onClick={() => withTransition("list", () => removeEntries([entry.id]))}
                                 className="flex size-6 items-center justify-center rounded-sm bg-raise text-tx-2 hover:text-err"
                             >
                                 <X className="size-3.5" />
@@ -308,7 +309,7 @@ export function FileTray({ onAdd }: { onAdd: () => void }) {
                             title={t.removeSelected}
                             aria-label={t.removeSelected}
                             disabled={included.length === 0}
-                            onClick={() => removeEntries(included.map((entry) => entry.id))}
+                            onClick={() => withTransition("list", () => removeEntries(included.map((entry) => entry.id)))}
                             className="label flex h-7 items-center gap-2 px-2 text-[0.625rem] text-tx-2 hover:text-err disabled:opacity-40"
                         >
                             <Trash2 className="size-3.5" />

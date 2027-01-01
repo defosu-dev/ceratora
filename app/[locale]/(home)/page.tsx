@@ -1,7 +1,9 @@
-import { Brackets, HudButton, Tag } from "@/components/hud";
-import { Ruler } from "@/components/hud/ruler";
+import { Brackets, Tag } from "@/components/hud";
+import { formatColor, getShades, parseColor } from "@/lib/code/color";
+import { fixJson, parseJson, printJson } from "@/lib/code/json";
+import { decodeJwt } from "@/lib/code/jwt";
+import { formatSql } from "@/lib/code/sql";
 import { CODE_TOOLS } from "@/lib/code/tools";
-import { formatBytes, formatChange, getChange } from "@/lib/files";
 import { format, isLocale, type Locale, LOCALE_NAMES, LOCALES, type Text, translate } from "@/lib/i18n";
 import { COMPARISON, FAQ, homeMessages } from "@/lib/i18n/home";
 import { getPageMetadata, SITE_URL } from "@/lib/seo";
@@ -9,19 +11,19 @@ import { cn } from "@/lib/utils";
 import {
     AppWindow,
     ArrowRight,
-    ArrowUpRight,
     Check,
     ChevronDown,
     CloudOff,
-    CodeXml,
     Cpu,
     Download,
+    FileArchive,
     FolderOpen,
     ImageIcon,
     Laptop,
     Minus,
     RefreshCw,
     Upload,
+    UserRoundX,
     WifiOff,
     X,
 } from "lucide-react";
@@ -29,9 +31,13 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
-import { CODE_ROWS, IMAGE_ROWS, type ToolRow } from "../_components/toolRows";
+import type { CSSProperties, ReactNode } from "react";
+import { CODE_ROWS, IMAGE_ROWS } from "../_components/toolRows";
+import { Compare } from "./_components/Compare";
 import { ChooseButton, DropFrame, DropPage, DropTitle, InstallButton, PasteButton, PasteCard } from "./_components/DropPage";
+import { Live } from "./_components/Live";
+import { PasteDemo, type PasteExample } from "./_components/PasteDemo";
+import { ToolBento } from "./_components/ToolBento";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
@@ -44,32 +50,37 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return getPageMetadata({ locale, path: "", title: t.metaTitle, description: t.metaDescription });
 }
 
-/** Sizes that Ceratora gave for the pictures in /home. */
-const EXAMPLE = { name: "sunset.jpg", before: 88_006, after: 33_894 };
-const BATCH = { count: 4, before: 558_261, after: 120_730 };
-const STYLES = { before: 18017, after: 14514 };
+/** Sparks over the kiln: left %, drift, delay, size. */
+const EMBERS = [
+    [18, 1.5, 0, 3],
+    [27, -1, 1.7, 2],
+    [44, 2, 3.1, 2],
+    [58, -1.5, 0.9, 3],
+    [71, 1, 2.4, 2],
+    [83, -2, 3.8, 3],
+];
 
 const CONTENT = "mx-auto w-full max-w-310 px-4 lg:px-5";
 const TITLE = "text-[1.75rem] leading-8 font-bold tracking-tight text-balance lg:text-[2.75rem] lg:leading-[3.125rem]";
 
-function Eyebrow({ num, children, right }: { num: string; children: ReactNode; right?: string }) {
+function Eyebrow({ children, right }: { children: ReactNode; right?: string }) {
     return (
-        <p className="label flex items-center gap-4 font-semibold">
-            <span className="text-acc-tx">{num}</span>
-            <span className="-ml-1.5">{children}</span>
+        <p className="label reveal flex items-center gap-4 font-semibold">
+            <span className="flex items-center gap-2.5">
+                <i aria-hidden className="size-1.5 bg-acc" />
+                {children}
+            </span>
             <i aria-hidden className="h-px flex-1 bg-line-2" />
             {right && <span className="hidden font-medium text-tx-3 sm:inline">{right}</span>}
         </p>
     );
 }
 
-function Section({ id, num, name, right, title, intro, children }: { id?: string; num: string; name: string; right?: string; title: string; intro: string; children: ReactNode }) {
+function Section({ id, name, right, title, intro, children }: { id?: string; name: string; right?: string; title: string; intro: string; children: ReactNode }) {
     return (
-        <section id={id} className={cn(CONTENT, "scroll-mt-4 pt-16 lg:pt-30")}>
-            <Eyebrow num={num} right={right}>
-                {name}
-            </Eyebrow>
-            <div className="mt-5 grid gap-x-16 gap-y-4 lg:mt-9 lg:grid-cols-2">
+        <section id={id} className={cn(CONTENT, "scroll-mt-4 pt-20 lg:pt-32")}>
+            <Eyebrow right={right}>{name}</Eyebrow>
+            <div className="reveal mt-5 grid gap-x-16 gap-y-4 lg:mt-9 lg:grid-cols-2">
                 <h2 className={TITLE}>{title}</h2>
                 <p className="max-w-130 text-[0.9375rem] leading-6 text-tx-2 lg:pt-2 lg:text-[1.0625rem] lg:leading-[1.65rem]">{intro}</p>
             </div>
@@ -96,7 +107,7 @@ function Screenshot({ name, alt, locale, eager }: { name: string; alt: string; l
 
 function Shot({ children, chip, className }: { children: ReactNode; chip: ReactNode; className?: string }) {
     return (
-        <div className={cn("relative self-start", className)}>
+        <div className={cn("reveal relative self-start", className)}>
             <Brackets size={12} offset={9} className="text-tx-3" />
             <div className="overflow-hidden rounded-md border border-line-2 shadow-float">{children}</div>
             {chip}
@@ -104,45 +115,41 @@ function Shot({ children, chip, className }: { children: ReactNode; chip: ReactN
     );
 }
 
-function ResultChip({ label, before, after, className }: { label: string; before: number; after: number; className?: string }) {
-    return (
-        <div className={cn("absolute -bottom-7 flex items-end gap-6 rounded-md border border-line-2 bg-raise px-3.5 py-2 shadow-float", className)}>
-            <div>
-                <p className="label text-[0.5625rem] text-tx-3">{label}</p>
-                <p className="font-mono text-xs font-medium whitespace-nowrap lg:text-[0.9375rem]">
-                    {formatBytes(before)} → {formatBytes(after)}
-                </p>
-            </div>
-            <Tag tone="ok">{formatChange(getChange(before, after))}</Tag>
-        </div>
-    );
-}
+const TOKEN =
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MTgyIiwibmFtZSI6Ik1pcmEgSy4iLCJyb2xlIjoiZWRpdG9yIiwiaWF0IjoxNzk4Nzk2NDAwLCJleHAiOjE3OTg4ODI4MDB9.p0ttEryW1th0utAServerJ9kq3v7mZr2sXc4Lh8TnA";
 
-function ToolRows({ rows, start, locale, more }: { rows: ToolRow[]; start: number; locale: Locale; more: { href: string; text: string } }) {
-    const language = LOCALES.indexOf(locale);
-    return (
-        <div>
-            <ul className="border-b border-line">
-                {rows.map(({ path, icon: Icon, title, hint }, i) => (
-                    <li key={title[1]} className="border-t border-line">
-                        <Link href={`/${locale}${path}`} className="group flex min-h-14.5 items-center gap-4 py-2">
-                            <span className="label w-4.5 text-[0.625rem] text-tx-3">{String(start + i).padStart(2, "0")}</span>
-                            <Icon className="size-4.5 shrink-0 text-tx-2 group-hover:text-acc-tx" />
-                            <span className="min-w-0 flex-1">
-                                <h3 className="text-[0.9375rem] font-medium">{title[language]}</h3>
-                                <span className="block text-xs text-tx-3">{hint[language]}</span>
-                            </span>
-                            <ArrowUpRight className="size-4 shrink-0 text-tx-3 group-hover:text-tx" />
-                        </Link>
-                    </li>
-                ))}
-            </ul>
-            <Link href={more.href} className="label mt-5 ml-8.5 inline-flex items-center gap-2 py-1 font-semibold text-acc-tx hover:underline">
-                {more.text}
-                <ArrowRight className="size-3.5" />
-            </Link>
-        </div>
-    );
+/** Made while building the page, by the same code the tools use. */
+async function getExamples(locale: Locale): Promise<PasteExample[]> {
+    const t = translate(homeMessages, locale);
+    const json = "{'id': 4182, \"glaze\": \"ember\",\n \"kiln\": {\"celsius\": 1240, \"hours\": 9},\n \"colors\": [\"#ff5b1f\", \"#1c1917\",]}";
+    const sql = "select g.name, count(*) as pots from pots p join glazes g on g.id = p.glaze_id where p.fired_at > '2026-01-01' group by g.name order by pots desc limit 5";
+    const color = parseColor("#ff5b1f")!;
+    const jwt = decodeJwt(TOKEN);
+    return [
+        {
+            tool: "json",
+            source: json,
+            result: printJson(parseJson(fixJson(json)).node!, { indent: "  ", sortKeys: false, shortArrays: true }),
+            language: "json",
+            note: t.jsonNote,
+        },
+        { tool: "jwt", source: TOKEN, result: typeof jwt === "object" ? JSON.stringify(jwt.payload, null, 2) : "", language: "json", note: t.jwtNote },
+        {
+            tool: "sql",
+            source: sql,
+            result: await formatSql(sql, { dialect: "postgresql", keywords: "upper", tabWidth: 2, useTabs: false }),
+            language: "sql",
+            note: t.sqlNote,
+        },
+        {
+            tool: "color",
+            source: "#ff5b1f",
+            result: Object.values(formatColor(color)).join("\n"),
+            language: null,
+            note: t.colorNote,
+            swatches: getShades(color).map(({ hex }) => hex),
+        },
+    ];
 }
 
 function getSchema(locale: Locale) {
@@ -194,10 +201,10 @@ export default async function HomePage({ params }: PageProps) {
     const code = `/${locale}/code-tools`;
 
     const facts = [
-        [t.fact1, t.fact1Hint],
-        [t.fact2, t.fact2Hint],
-        [t.fact3, t.fact3Hint],
-        [t.fact4, t.fact4Hint],
+        { icon: Laptop, name: t.fact1, hint: t.fact1Hint },
+        { icon: UserRoundX, name: t.fact2, hint: t.fact2Hint },
+        { icon: FileArchive, name: t.fact3, hint: t.fact3Hint },
+        { icon: WifiOff, name: t.fact4, hint: t.fact4Hint },
     ];
     const steps = [
         { icon: Upload, title: t.step1, hint: t.step1Hint },
@@ -231,157 +238,173 @@ export default async function HomePage({ params }: PageProps) {
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(getSchema(locale)).replace(/</g, "\\u003c") }}
             />
 
-            <section className={cn(CONTENT, "grid items-center gap-x-10 gap-y-9 pt-7 lg:grid-cols-[minmax(0,1fr)_36.25rem] lg:pt-14")}>
-                <div>
-                    <Tag dot className="h-auto min-h-5 whitespace-normal">
-                        {t.badge}
-                    </Tag>
-                    <h1 className="mt-4 text-4xl leading-10 font-bold tracking-tighter text-balance lg:mt-6 lg:text-[3.5rem] lg:leading-15">{t.title}</h1>
-                    <p className="mt-4 max-w-130 text-[0.9375rem] leading-6 text-tx-2 lg:mt-5 lg:text-[1.0625rem] lg:leading-[1.65rem]">{t.intro}</p>
-                    <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                        <HudButton asChild kind="primary" size="lg" className="lg:h-11 lg:px-6">
-                            <Link href={images}>
-                                <ImageIcon className="size-4" />
-                                {t.openImages}
-                                <Brackets />
-                            </Link>
-                        </HudButton>
-                        <HudButton asChild size="lg" className="lg:h-11 lg:px-6">
-                            <Link href={code}>
-                                <CodeXml className="size-4" />
-                                {t.openCode}
-                            </Link>
-                        </HudButton>
-                    </div>
-                    <ul className="mt-9 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4">
-                        {facts.map(([name, hint]) => (
-                            <li key={name} className="border-l border-line-2 pl-3">
-                                <p className="label text-[0.625rem] font-semibold">{name}</p>
-                                <p className="text-[0.6875rem] text-tx-3">{hint}</p>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-                <div className="stage rounded-lg border border-line-2 px-4 pt-9 pb-5 sm:pr-10 sm:pl-14 lg:pt-15">
-                    <div className="relative">
-                        <Ruler length={1920} size={480} />
-                        <div className="hidden sm:block">
-                            <Ruler length={1280} size={300} vertical />
-                        </div>
-                        <DropFrame className="flex flex-col items-center px-4 pt-7 pb-8 text-center">
-                            <div className="flex items-center">
-                                <Image src="/home/ocean.webp" alt="" width={112} height={76} unoptimized className="-mr-9 rounded-md border border-line-3" />
-                                <Image src="/home/sunset.webp" alt="" width={148} height={100} unoptimized preload className="relative rounded-md border-[1.5px] border-tx shadow-float" />
-                                <Image src="/home/bottle.webp" alt="" width={112} height={76} unoptimized className="-ml-9 rounded-md border border-line-3" />
-                            </div>
-                            <p className="mt-5 text-lg font-semibold text-balance lg:text-[1.375rem]">
-                                <DropTitle>
-                                    <span className="lg:hidden">{t.dropMobile}</span>
-                                    <span className="hidden lg:inline">{t.drop}</span>
-                                </DropTitle>
+            <section className="dark relative overflow-clip border-b border-line bg-bg text-tx">
+                <div className={cn(CONTENT, "relative z-10 grid pt-8 lg:pointer-events-none lg:min-h-[min(46rem,calc(100dvh-8rem))] lg:grid-cols-[minmax(0,35rem)_1fr] lg:items-center lg:py-12")}>
+                    <div className="contents lg:pointer-events-auto lg:block">
+                        <div>
+                            <Tag dot className="h-auto min-h-5 animate-rise whitespace-normal">
+                                {t.badge}
+                            </Tag>
+                            <h1 className="mt-4 animate-rise text-4xl leading-10 font-bold tracking-tighter text-balance [animation-delay:80ms] lg:mt-6 lg:text-[3.5rem] lg:leading-15">
+                                {t.title}
+                            </h1>
+                            <p className="mt-4 max-w-120 animate-rise text-[0.9375rem] leading-6 text-tx-2 [animation-delay:160ms] lg:mt-5 lg:text-[1.0625rem] lg:leading-[1.65rem]">
+                                {t.intro}
                             </p>
-                            <p className="label mt-1.5 mb-4 text-[0.625rem] text-tx-3">{t.formats}</p>
-                            <ChooseButton />
-                        </DropFrame>
+                        </div>
+                        <div className="relative z-10 order-3 -mt-10 mb-9 animate-rise [animation-delay:240ms] lg:mt-8 lg:mb-0">
+                            <DropFrame className="flex flex-col gap-4 p-4 backdrop-blur-md sm:flex-row sm:items-center sm:p-5">
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-lg leading-6 font-semibold text-balance">
+                                        <DropTitle>
+                                            <span className="lg:hidden">{t.dropMobile}</span>
+                                            <span className="hidden lg:inline">{t.drop}</span>
+                                        </DropTitle>
+                                    </span>
+                                    <span className="label mt-1.5 block text-[0.625rem] text-tx-3">{t.formats}</span>
+                                </span>
+                                <ChooseButton />
+                            </DropFrame>
+                            <div className="mt-4">
+                                <PasteCard />
+                            </div>
+                            <p className="mt-5 flex flex-wrap gap-x-7 gap-y-2">
+                                {[
+                                    [images, t.openImages],
+                                    [code, t.openCode],
+                                ].map(([href, name]) => (
+                                    <Link key={href} href={href} className="label group inline-flex items-center gap-2 py-1 font-semibold text-tx-2 transition-colors hover:text-acc-tx">
+                                        {name}
+                                        <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
+                                    </Link>
+                                ))}
+                            </p>
+                        </div>
                     </div>
-                    <div className="mt-5">
-                        <PasteCard />
-                    </div>
-                    <div className="mt-5">
-                        <p className="label text-[0.5625rem] text-tx-3">{t.example}</p>
-                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs">
-                            <span className="text-tx-2">
-                                {EXAMPLE.name} {formatBytes(EXAMPLE.before)}
-                            </span>
-                            <ArrowRight className="size-3.5 text-tx-3" />
-                            <span className="font-medium">.webp {formatBytes(EXAMPLE.after)}</span>
-                            <Tag tone="ok">{formatChange(getChange(EXAMPLE.before, EXAMPLE.after))}</Tag>
-                        </p>
+                    <div className="relative order-2 -mx-4 mt-7 h-84 sm:h-110 lg:hidden">
+                        <Compare className="absolute inset-0" photoClassName="[mask-image:linear-gradient(transparent,#000_12%,#000_82%,transparent)]" />
                     </div>
                 </div>
+                <Compare
+                    className="absolute inset-y-0 right-0 hidden w-[66%] animate-fade lg:block"
+                    photoClassName="[mask-image:linear-gradient(90deg,transparent,#000_34%)]"
+                />
             </section>
+            <div className="border-b border-line">
+                <ul className={cn(CONTENT, "grid grid-cols-2 gap-x-3 gap-y-5 py-6 lg:grid-cols-4")}>
+                    {facts.map(({ icon: Icon, name, hint }) => (
+                        <li key={name} className="flex gap-3">
+                            <Icon className="mt-0.5 size-4 shrink-0 text-acc-tx" />
+                            <span>
+                                <span className="label block font-semibold">{name}</span>
+                                <span className="block text-xs text-tx-3">{hint}</span>
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            </div>
 
-            <Section num="01" name={t.imageTools} right={t.imagesCount} title={t.imagesTitle} intro={t.imagesIntro}>
-                <div className="mt-9 grid gap-x-15 gap-y-16 lg:mt-14 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-                    <Shot chip={<ResultChip label={format(t.recipeChip, { n: BATCH.count })} before={BATCH.before} after={BATCH.after} className="right-2 lg:-right-10" />}>
-                        <Screenshot name="images" alt={t.screenshotImages} locale={locale} />
-                    </Shot>
-                    <ToolRows rows={IMAGE_ROWS} start={1} locale={locale} more={{ href: images, text: t.openImages }} />
-                </div>
+            <Section name={t.imageTools} right={t.imagesCount} title={t.imagesTitle} intro={t.imagesIntro}>
+                <ToolBento locale={locale} />
             </Section>
 
-            <Section num="02" name={t.codeTools} right={format(t.codeCount, { n: CODE_TOOLS.length })} title={t.codeTitle} intro={t.codeIntro}>
-                <div className="mt-9 grid gap-x-15 gap-y-16 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)]">
-                    <Shot className="lg:order-2" chip={<ResultChip label="styles.css → min.css" before={STYLES.before} after={STYLES.after} className="left-2 lg:-left-10" />}>
-                        <Screenshot name="code" alt={t.screenshotCode} locale={locale} />
-                    </Shot>
-                    <ToolRows rows={CODE_ROWS} start={IMAGE_ROWS.length + 1} locale={locale} more={{ href: code, text: t.allCode }} />
-                </div>
+            <Section name={t.codeTools} right={format(t.codeCount, { n: CODE_TOOLS.length })} title={t.codeTitle} intro={t.codeIntro}>
+                <PasteDemo examples={await getExamples(locale)} />
+                <ul className="mt-3 grid grid-cols-2 gap-px overflow-clip rounded-md border border-line-2 bg-line sm:grid-cols-3 lg:grid-cols-5">
+                    {CODE_TOOLS.map(({ id, icon: Icon, name, summary }) => (
+                        <li key={id} className="max-sm:last:col-span-2">
+                            <Link href={`${code}/${id}`} className="group flex h-full flex-col gap-3 bg-card p-4 transition-colors hover:bg-raise">
+                                <Icon className="size-4.5 text-tx-2 transition-[color,translate] duration-240 group-hover:-translate-y-0.5 group-hover:text-acc-tx" />
+                                <span>
+                                    <h3 className="text-sm font-semibold">{name[language]}</h3>
+                                    <span className="mt-0.5 block text-xs leading-4 text-tx-3">{summary[language]}</span>
+                                </span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
             </Section>
 
-            <Section id="how" num="03" name={t.how} right={t.howCount} title={t.howTitle} intro={t.howIntro}>
+            <Section id="how" name={t.how} right={t.howCount} title={t.howTitle} intro={t.howIntro}>
                 <div className="mt-10 flex flex-col items-stretch gap-5 lg:mt-14 lg:flex-row lg:items-center lg:gap-2">
-                    <div className="relative flex-1 rounded-md border border-dashed border-line-3 bg-panel/60 px-5 pt-9 pb-6 lg:px-10 lg:pt-10 lg:pb-9">
+                    <Live className="reveal relative flex-1 rounded-md border border-dashed border-line-3 bg-panel/60 px-5 pt-9 pb-6 lg:px-10 lg:pt-12 lg:pb-10">
                         <Brackets size={12} offset={7} />
                         <p className="label absolute -top-2.5 left-5 flex items-center gap-2 bg-bg px-2 text-[0.625rem] font-semibold text-acc-tx">
                             <Laptop className="size-4" />
                             {t.device}
                         </p>
-                        <ol className="grid gap-x-6 lg:grid-cols-3">
-                            {steps.map(({ icon: Icon, title, hint }, i) => (
-                                <li key={title} className="relative flex gap-4 pb-7 last:pb-0 lg:block lg:pb-0">
-                                    {i < 2 && (
-                                        <i
-                                            aria-hidden
+                        <div className="relative">
+                            <div
+                                aria-hidden
+                                className="demo absolute top-7 left-7 hidden h-0.5 w-[calc((100%+1.5rem)*2/3)] animate-[packet_5s] bg-line-3 opacity-100! lg:block"
+                                style={{ "--split": 100 } as CSSProperties}
+                            >
+                                <i className="absolute inset-y-0 left-0 w-[calc(var(--split)*1%)] bg-acc" />
+                                <i className="absolute top-1/2 left-[calc(var(--split)*1%)] size-3 -translate-1/2 rotate-45 bg-acc shadow-[0_0_16px_4px_rgb(255_91_31/0.5)]" />
+                            </div>
+                            <ol className="grid gap-x-6 lg:grid-cols-3">
+                                {steps.map(({ icon: Icon, title, hint }, i) => (
+                                    <li key={title} className="relative flex gap-4 pb-7 last:pb-0 lg:block lg:pb-0">
+                                        {i < 2 && <i aria-hidden className="absolute top-14 bottom-0 left-6.75 w-0.5 bg-acc lg:hidden" />}
+                                        <span
                                             className={cn(
-                                                "absolute top-11 bottom-0 left-5.25 w-0.5 lg:top-[2.6rem] lg:right-0 lg:bottom-auto lg:left-13 lg:h-0.5 lg:w-auto",
-                                                i === 0 ? "bg-acc" : "bg-line-3",
+                                                "relative flex size-14 shrink-0 items-center justify-center rounded-full border-[1.5px] border-acc",
+                                                i === 1 ? "bg-act text-act-ic" : "bg-card",
                                             )}
-                                        />
-                                    )}
-                                    <span className="label mb-1 hidden text-[0.625rem] text-acc-tx lg:block">0{i + 1}</span>
-                                    <span
-                                        className={cn(
-                                            "flex size-11 shrink-0 items-center justify-center rounded-full border-[1.5px]",
-                                            i === 1 ? "border-acc bg-act text-act-ic" : i === 0 ? "border-acc bg-card" : "border-line-3 bg-card",
-                                        )}
-                                    >
-                                        <Icon className="size-5" />
-                                    </span>
-                                    <span>
-                                        <h3 className="text-[1.0625rem] font-semibold lg:mt-5">{title}</h3>
-                                        <span className="block text-[0.8125rem] text-tx-3">{hint}</span>
-                                    </span>
-                                </li>
-                            ))}
-                        </ol>
-                    </div>
+                                        >
+                                            <Icon className="size-6" />
+                                        </span>
+                                        <span className="pt-1 lg:pt-0">
+                                            <h3 className="text-[1.0625rem] font-semibold lg:mt-5">{title}</h3>
+                                            <span className="block text-[0.8125rem] text-tx-3">{hint}</span>
+                                        </span>
+                                    </li>
+                                ))}
+                            </ol>
+                        </div>
+                    </Live>
                     <div aria-hidden className="relative hidden h-px w-19 bg-line-2 lg:block">
-                        <span className="absolute top-1/2 left-1/2 flex size-6 -translate-1/2 items-center justify-center rounded-full border border-line-2 bg-bg text-err">
+                        <span className="absolute top-1/2 left-1/2 flex size-7 -translate-1/2 items-center justify-center rounded-full border border-line-2 bg-bg text-err">
                             <X className="size-4" />
                         </span>
                     </div>
-                    <div className="rounded-md border border-line-2 p-5 lg:w-60">
+                    <div className="reveal rounded-md border border-line-2 p-5 lg:w-60">
                         <CloudOff className="size-5.5 text-tx-3" />
                         <p className="label mt-3 font-semibold text-tx-3">{t.servers}</p>
                         <p className="mt-1.5 text-xs text-tx-3">{t.serversHint}</p>
                     </div>
                 </div>
+                <div className="reveal mt-5 flex flex-col gap-x-8 gap-y-4 rounded-md border border-line-2 bg-card px-5 py-4 lg:flex-row lg:items-center lg:px-6">
+                    <h3 className="text-[0.9375rem] font-semibold lg:shrink-0">{t.checkTitle}</h3>
+                    <ol className="grid flex-1 gap-x-6 gap-y-3 text-[0.8125rem] text-tx-2 sm:grid-cols-3">
+                        {[
+                            [ImageIcon, t.check1] as const,
+                            [WifiOff, t.check2] as const,
+                            [Check, t.check3] as const,
+                        ].map(([Icon, text]) => (
+                            <li key={text} className="flex items-center gap-3">
+                                <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-raise text-acc-tx">
+                                    <Icon className="size-4" />
+                                </span>
+                                {text}
+                            </li>
+                        ))}
+                    </ol>
+                </div>
             </Section>
 
-            <section id="install" className={cn(CONTENT, "scroll-mt-4 pt-16 lg:pt-30")}>
-                <Eyebrow num="04" right={t.installCount}>
+            <section id="install" className={cn(CONTENT, "scroll-mt-4 pt-20 lg:pt-32")}>
+                <Eyebrow right={t.installCount}>
                     {t.install}
                 </Eyebrow>
-                <div className="mt-5 grid gap-x-20 gap-y-12 lg:mt-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-                    <div>
+                <div className="mt-5 grid gap-x-20 gap-y-12 lg:mt-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+                    <div className="reveal">
                         <h2 className={TITLE}>{t.installTitle}</h2>
                         <p className="mt-4 text-[0.9375rem] leading-6 text-tx-2 lg:text-base">{t.installIntro}</p>
                         <ul className="mt-7 border-b border-line">
-                            {benefits.map(({ icon: Icon, title, hint }, i) => (
-                                <li key={title} className="flex items-center gap-4 border-t border-line py-1.5">
-                                    <span className="label w-4 text-[0.625rem] text-tx-3">0{i + 1}</span>
-                                    <Icon className="size-4 shrink-0 text-tx-2" />
+                            {benefits.map(({ icon: Icon, title, hint }) => (
+                                <li key={title} className="flex items-center gap-4 border-t border-line py-2.5">
+                                    <Icon className="size-4.5 shrink-0 text-acc-tx" />
                                     <span>
                                         <h3 className="text-sm font-medium">{title}</h3>
                                         <span className="block text-xs text-tx-3">{hint}</span>
@@ -418,8 +441,8 @@ export default async function HomePage({ params }: PageProps) {
                 </div>
             </section>
 
-            <Section num="05" name={t.compare} right={t.compareCount} title={t.compareTitle} intro={t.compareIntro}>
-                <div className="mt-9 overflow-x-auto rounded-md border border-line-2 lg:mt-12">
+            <Section name={t.compare} right={t.compareCount} title={t.compareTitle} intro={t.compareIntro}>
+                <div className="reveal mt-9 overflow-x-auto rounded-md border border-line-2 lg:mt-12">
                     <table className="w-full table-fixed text-left text-sm">
                         <thead>
                             <tr className="h-13">
@@ -456,8 +479,8 @@ export default async function HomePage({ params }: PageProps) {
                 </div>
             </Section>
 
-            <section id="faq" className={cn(CONTENT, "scroll-mt-4 pt-16 lg:pt-30")}>
-                <Eyebrow num="06" right={format(t.faqCount, { n: FAQ.length })}>
+            <section id="faq" className={cn(CONTENT, "scroll-mt-4 pt-20 lg:pt-32")}>
+                <Eyebrow right={format(t.faqCount, { n: FAQ.length })}>
                     {t.faq}
                 </Eyebrow>
                 <div className="mt-5 grid gap-x-20 gap-y-6 lg:mt-9 lg:grid-cols-[25rem_minmax(0,1fr)]">
@@ -474,40 +497,43 @@ export default async function HomePage({ params }: PageProps) {
                                 className="group border-t border-line open:my-2 open:rounded-md open:border open:border-acc/50 open:bg-card first:open:mt-0"
                             >
                                 <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 px-3.5 py-3 lg:px-5 [&::-webkit-details-marker]:hidden">
-                                    <span className="label w-5 shrink-0 text-[0.625rem] text-tx-3 group-open:text-acc-tx">0{i + 1}</span>
                                     <h3 className="flex-1 text-[0.9375rem] font-medium lg:text-base">{question[language]}</h3>
                                     <ChevronDown className="size-4.5 shrink-0 text-tx-2 transition-transform group-open:rotate-180" />
                                 </summary>
-                                <p className="px-3.5 pb-5 text-sm leading-5.5 text-tx-2 lg:pr-16 lg:pl-14">{answer[language]}</p>
+                                <p className="px-3.5 pb-5 text-sm leading-5.5 text-tx-2 lg:pr-16">{answer[language]}</p>
                             </details>
                         ))}
                     </div>
                 </div>
             </section>
 
-            <section className={cn(CONTENT, "pt-16 lg:pt-30")}>
-                <div className="stage rounded-lg border border-line-2 p-4 lg:p-8">
-                    <DropFrame className="flex flex-col items-center px-5 py-9 text-center">
-                        <p className="label font-semibold text-acc-tx">{t.ctaHint}</p>
-                        <h2 className="mt-2 text-[1.625rem] leading-8 font-bold tracking-tight text-balance lg:text-5xl lg:leading-14">{t.ctaTitle}</h2>
-                        <p className="mt-2 text-[0.9375rem] text-tx-2 lg:text-[1.0625rem]">{t.ctaIntro}</p>
+            <section className="dark relative mt-20 overflow-clip border-y border-line bg-[#0b0c0e] text-tx lg:mt-32">
+                <Image src="/home/kiln.webp" alt="" width={2240} height={960} unoptimized loading="lazy" className="parallax absolute inset-0 size-full object-cover object-[9%_50%] sm:object-center" />
+                <Live aria-hidden className="absolute inset-0">
+                    {EMBERS.map(([left, drift, delay, size]) => (
+                        <i
+                            key={left}
+                            className="absolute bottom-[12%] animate-[ember_5s_ease-out_infinite_backwards] rounded-full bg-[#ff8a4a] [[data-live=false]_&]:hidden"
+                            style={{ left: `${left}%`, width: size, height: size, animationDelay: `${delay}s`, "--drift": `${drift}rem` } as CSSProperties}
+                        />
+                    ))}
+                </Live>
+                <div className={cn(CONTENT, "relative py-18 lg:py-36")}>
+                    <DropFrame className="reveal mx-auto flex max-w-150 flex-col items-center px-5 py-9 text-center backdrop-blur-sm">
+                        <h2 className="text-[1.625rem] leading-8 font-bold tracking-tight text-balance lg:text-[2.5rem] lg:leading-11">{t.ctaTitle}</h2>
+                        <p className="mt-3 text-[0.9375rem] text-tx-2 lg:text-[1.0625rem]">{t.ctaIntro}</p>
                         <div className="mt-6 flex w-full flex-col justify-center gap-3 sm:flex-row">
-                            <HudButton asChild kind="primary" size="lg" className="sm:min-w-50">
-                                <Link href={images}>
-                                    <ImageIcon className="size-4" />
-                                    {t.openImages}
-                                    <Brackets />
-                                </Link>
-                            </HudButton>
+                            <ChooseButton />
                             <PasteButton />
                         </div>
+                        <p className="label mt-5 hidden text-[0.625rem] text-tx-3 lg:block">{t.ctaHint}</p>
                     </DropFrame>
                 </div>
             </section>
 
-            <footer className="mt-16 border-t border-line lg:mt-20">
-                <div className={cn(CONTENT, "grid gap-x-10 gap-y-9 py-10 lg:grid-cols-[2fr_1fr_1fr_0.7fr] lg:py-12")}>
-                    <div>
+            <footer>
+                <div className={cn(CONTENT, "grid grid-cols-2 gap-x-6 gap-y-9 py-10 lg:gap-x-10 lg:grid-cols-[2fr_1fr_1fr_0.7fr] lg:py-12")}>
+                    <div className="max-lg:col-span-2">
                         <p className="flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-tight">
                             <Image src="/logo.svg" alt="" width={32} height={32} unoptimized className="rounded-md" />
                             Ceratora
@@ -520,7 +546,7 @@ export default async function HomePage({ params }: PageProps) {
                             <ul>
                                 {links.map(([name, href]) => (
                                     <li key={name}>
-                                        <Link href={href} prefetch={false} className="block py-1 text-[0.8125rem] text-tx-2 hover:text-tx">
+                                        <Link href={href} prefetch={false} className="block py-1 text-[0.8125rem] text-tx-2 transition-colors hover:text-acc-tx">
                                             {name}
                                         </Link>
                                     </li>
@@ -530,7 +556,8 @@ export default async function HomePage({ params }: PageProps) {
                     ))}
                 </div>
                 <div className={cn(CONTENT, "label flex flex-wrap justify-between gap-x-6 gap-y-1 border-t border-line py-6 text-[0.625rem] text-tx-3")}>
-                    <p>© 2026 Ceratora</p>
+                    <p>© 2027 Ceratora</p>
+                    <p className="normal-case">{t.photoCredit}</p>
                     <p>{t.footerNote}</p>
                 </div>
             </footer>

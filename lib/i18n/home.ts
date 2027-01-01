@@ -42,7 +42,27 @@ export const homeMessages = defineMessages({
     choose: ["Вибрати файли", "Choose files", "Выбрать файлы"],
     orPaste: ["Або вставте код", "Or paste code", "Или вставьте код"],
     orPasteHint: ["JSON, CSS, SVG, JWT… відкриється потрібний інструмент", "JSON, CSS, SVG, JWT… the right tool opens", "JSON, CSS, SVG, JWT… откроется нужный инструмент"],
-    example: ["Приклад", "Example", "Пример"],
+    heroAlt: [
+        "Темна глиняна ваза з помаранчевою поливою, позаду світиться піч",
+        "A dark clay vase with an orange glaze and a glowing kiln behind it",
+        "Тёмная глиняная ваза с оранжевой глазурью, позади светится печь",
+    ],
+    compareSlider: ["Порівняти до й після", "Compare before and after", "Сравнить до и после"],
+    batchNote: ["{files} за рецептом «Веб», до 1200 px", "{files}, Web recipe, up to 1200 px", "{files} по рецепту «Веб», до 1200 px"],
+    photos: ["{n} фото|{n} фото|{n} фото", "{n} photo|{n} photos", "{n} фото|{n} фото|{n} фото"],
+    drawNote: ["полива!", "the glaze!", "глазурь!"],
+    examples: ["Приклади", "Examples", "Примеры"],
+    youPaste: ["Ви вставляєте", "You paste", "Вы вставляете"],
+    openExample: ["Відкрити приклад", "Open this example", "Открыть пример"],
+    jsonNote: ["виправлено зайву кому й лапки", "extra comma and quotes fixed", "исправлены лишняя запятая и кавычки"],
+    jwtNote: ["вміст токена, нічого не надіслано", "the token's claims, nothing was sent", "содержимое токена, ничего не отправлено"],
+    sqlNote: ["відформатовано", "formatted", "отформатировано"],
+    colorNote: ["чотири записи й відтінки", "four notations and shades", "четыре записи и оттенки"],
+    checkTitle: ["Перевірте самі", "Check it yourself", "Проверьте сами"],
+    check1: ["Відкрийте зображення в Ceratora", "Open an image in Ceratora", "Откройте изображение в Ceratora"],
+    check2: ["Вимкніть інтернет", "Turn off the internet", "Отключите интернет"],
+    check3: ["Обробіть і збережіть. Усе працює", "Process and save it. It still works", "Обработайте и сохраните. Всё работает"],
+    photoCredit: ["Фото на сторінці створено в Gemini і стиснуто в Ceratora", "Photos on this page were made in Gemini and compressed in Ceratora", "Фото на странице созданы в Gemini и сжаты в Ceratora"],
 
     imagesCount: ["7 інструментів · багато файлів одразу", "7 tools · many files at once", "7 инструментов · много файлов сразу"],
     imagesTitle: ["Безкоштовна обробка зображень у браузері", "Free image tools in your browser", "Бесплатная обработка изображений в браузере"],
@@ -51,9 +71,7 @@ export const homeMessages = defineMessages({
         "Get a picture ready for the web, a shop or a message. Drop files, pick a recipe, download one file or a .zip.",
         "Подготовьте изображение для сайта, магазина или сообщения. Перетащите файлы, выберите рецепт и скачайте один файл или .zip.",
     ],
-    recipeChip: ["Рецепт «Веб» · {n} файли", "Web recipe · {n} files", "Рецепт «Веб» · {n} файла"],
     screenshotImages: ["Екран обробки зображень", "The Image tools screen", "Экран обработки изображений"],
-    screenshotCode: ["Екран інструментів для коду", "The Code tools screen", "Экран инструментов для кода"],
 
     codeCount: ["{n} інструментів · розумна вставка", "{n} tools · smart paste", "{n} инструментов · умная вставка"],
     codeTitle: ["Інструменти розробника, що лишаються на вашому комп'ютері", "Developer tools that stay on your machine", "Инструменты разработчика, которые остаются на вашем компьютере"],
@@ -62,7 +80,6 @@ export const homeMessages = defineMessages({
         "Paste a token, a stylesheet or an API response without wondering where it goes. Smart paste opens the right tool.",
         "Вставляйте токен, стили или ответ API и не думайте, куда они попадут. Умная вставка сама откроет нужный инструмент.",
     ],
-    allCode: ["Усі інструменти для коду", "All code tools", "Все инструменты для кода"],
 
     howCount: ["3 кроки", "3 steps", "3 шага"],
     howTitle: ["Ваші файли лишаються в цій вкладці", "Your files stay in this tab", "Ваши файлы остаются в этой вкладке"],
@@ -128,7 +145,6 @@ export const homeMessages = defineMessages({
 
     footer: ["Інструменти для зображень і коду, що працюють у вашому браузері.", "Private image and code tools that run in your browser.", "Инструменты для изображений и кода, которые работают в вашем браузере."],
     footerNote: ["Файли не завантажуються · Працює офлайн", "Nothing is uploaded · Works offline", "Файлы не загружаются · Работает офлайн"],
-    openRow: ["Відкрити: {tool}", "Open: {tool}", "Открыть: {tool}"],
 });
 
 /** Rows of the comparison: what, Ceratora, a converter on a server. */
@@ -154,18 +170,8 @@ export const COMPARISON: [Text, Text, Text][] = [
         ["Встановлює сервіс", "Set by the service", "Задаёт сервис"],
     ],
     [
-        ["Акаунт або пошта", "Account or email", "Аккаунт или почта"],
-        ["Не потрібні", "Not needed", "Не нужны"],
-        ["Залежить від сервісу", "Depends on the service", "Зависит от сервиса"],
-    ],
-    [
-        ["Водяний знак", "Watermark", "Водяной знак"],
-        ["Ніколи", "Never", "Никогда"],
-        ["Залежить від сервісу", "Depends on the service", "Зависит от сервиса"],
-    ],
-    [
-        ["Ціна", "Price", "Цена"],
-        ["Безкоштовно", "Free", "Бесплатно"],
+        ["Ціна, акаунт, водяний знак", "Price, account, watermark", "Цена, аккаунт, водяной знак"],
+        ["Безкоштовно, без акаунта й знаків", "Free, no account, no watermark", "Бесплатно, без аккаунта и знаков"],
         ["Залежить від сервісу", "Depends on the service", "Зависит от сервиса"],
     ],
 ];

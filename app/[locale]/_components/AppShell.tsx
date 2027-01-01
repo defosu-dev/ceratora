@@ -185,7 +185,7 @@ function MobileMenu({ onClose }: { onClose: () => void }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label={t.menu}
-                className="relative max-h-full animate-fade space-y-5 overflow-y-auto border-b border-line bg-panel p-4"
+                className="relative max-h-full animate-drop space-y-5 overflow-y-auto border-b border-line bg-panel p-4"
             >
                 <ToolSearch withImages onPick={onClose} className="[&_label]:h-10" />
                 <div>
@@ -323,7 +323,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 {!isTool && (
                     <nav className="ml-14 hidden gap-8 text-[0.8125rem] font-medium text-tx-2 lg:flex">
                         {siteLinks.map(([name, href]) => (
-                            <Link key={href} href={href} className="py-2 hover:text-tx">
+                            <Link key={href} href={href} className="relative py-2 transition-colors after:absolute after:inset-x-0 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-acc after:transition-transform after:duration-240 hover:text-tx hover:after:scale-x-100">
                                 {name}
                             </Link>
                         ))}
@@ -355,7 +355,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                                 <tab.icon className="size-4" />
                                 {tab.label}
                                 {active && (
-                                    <i className="absolute inset-x-0 -bottom-px h-0.5 bg-acc" />
+                                    <i className="absolute inset-x-0 -bottom-px h-0.5 origin-left animate-[grow_300ms_var(--ease-out)] bg-acc" />
                                 )}
                             </Link>
                         );

@@ -10,6 +10,7 @@ import {
     type CSSProperties,
     type ReactNode,
     useId,
+    useState,
 } from "react";
 
 /** Four corner marks around a parent with `relative`. */
@@ -103,7 +104,7 @@ export function IconButton({
             title={label}
             aria-label={label}
             className={cn(
-                "inline-flex size-8 shrink-0 items-center justify-center border border-line-2 text-tx-2 transition-colors hover:border-line-3 hover:text-tx disabled:opacity-40",
+                "inline-flex size-8 shrink-0 items-center justify-center border border-line-2 text-tx-2 transition-[color,border-color,background-color,scale] duration-120 active:scale-94 hover:border-line-3 hover:text-tx disabled:opacity-40",
                 active && "border-acc text-acc-tx",
                 className,
             )}
@@ -195,12 +196,18 @@ export function Segmented<T extends string>({
     className?: string;
     disabled?: boolean;
 }) {
+    const selected = options.findIndex((option) => option.value === value);
     return (
         <div
             role="radiogroup"
             aria-label={label}
-            className={cn("flex border border-line-2", className)}
+            className={cn("relative flex border border-line-2", className)}
         >
+            <i
+                aria-hidden
+                className={cn("absolute inset-y-0 left-0 bg-raise transition-transform duration-240 ease-out", selected < 0 && "hidden")}
+                style={{ width: `${100 / options.length}%`, transform: `translateX(${selected * 100}%)` }}
+            />
             {options.map((option) => (
                 <button
                     key={option.value}
@@ -210,9 +217,9 @@ export function Segmented<T extends string>({
                     disabled={disabled}
                     onClick={() => onChange(option.value)}
                     className={cn(
-                        "label flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 px-2 transition-colors",
+                        "label relative flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 px-2 transition-colors",
                         option.value === value
-                            ? "bg-raise font-semibold text-tx"
+                            ? "font-semibold text-tx"
                             : "text-tx-3 hover:text-tx",
                     )}
                 >
@@ -265,7 +272,7 @@ export function Choice<T extends string>({
                         )}
                     >
                         {option.icon && (
-                            <option.icon className={cn("mx-auto mb-1 size-4", active && "text-acc-tx")} />
+                            <option.icon className={cn("mx-auto mb-1 size-4 transition-[color,scale] duration-240 ease-out", active && "scale-110 text-acc-tx")} />
                         )}
                         <span className="block truncate">{option.label}</span>
                         {option.hint && (
@@ -334,8 +341,8 @@ export function Toggle({
                 {checked ? onLabel : offLabel}
                 <i
                     className={cn(
-                        "size-2.5 border transition-colors",
-                        checked ? "border-acc bg-acc" : "border-line-3",
+                        "size-2.5 border transition-[background-color,border-color,rotate] duration-240 ease-out",
+                        checked ? "rotate-90 border-acc bg-acc" : "border-line-3",
                     )}
                 />
             </span>
@@ -506,7 +513,27 @@ export function Note({
     );
 }
 
-/** Numbered settings section that opens and closes. */
+/** Opens and closes its content; closed content is not in the page. */
+export function Collapse({ open, id, children }: { open: boolean; id?: string; children: ReactNode }) {
+    const [mounted, setMounted] = useState(open);
+    if (open && !mounted) setMounted(true);
+    if (!mounted) return null;
+    return (
+        <div
+            id={id}
+            inert={!open}
+            onTransitionEnd={(e) => e.target === e.currentTarget && !open && setMounted(false)}
+            className={cn(
+                "grid transition-[grid-template-rows,opacity] duration-240 ease-out",
+                open ? "grid-rows-[1fr] starting:grid-rows-[0fr] starting:opacity-0" : "grid-rows-[0fr] opacity-0",
+            )}
+        >
+            <div className="min-h-0 min-w-0 overflow-clip [overflow-clip-margin:6px]">{children}</div>
+        </div>
+    );
+}
+
+/** Settings section that opens and closes. */
 export function Section({
     icon: Icon,
     title,
@@ -564,11 +591,9 @@ export function Section({
                     />
                 </button>
             </h3>
-            {open && (
-                <div id={id} className="animate-fade space-y-4 pb-4">
-                    {children}
-                </div>
-            )}
+            <Collapse open={open} id={id}>
+                <div className="space-y-4 pb-4">{children}</div>
+            </Collapse>
         </section>
     );
 }

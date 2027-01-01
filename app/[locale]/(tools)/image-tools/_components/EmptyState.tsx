@@ -1,7 +1,7 @@
 "use client";
 
 import { useText } from "@/app/[locale]/_components/useText";
-import { Brackets, HudButton } from "@/components/hud";
+import { Brackets, HudButton, stagger } from "@/components/hud";
 import { imageMessages } from "@/lib/i18n/image";
 import { ClipboardPaste, FolderOpen, ImagePlus } from "lucide-react";
 
@@ -62,10 +62,12 @@ export function EmptyState(props: { onChoose: () => void; onPaste: () => void; d
         <div className="stage flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-5 lg:py-8">
             <div className="mx-auto w-full max-w-155">
                 <h1 className="label mb-6 text-acc-tx">{t.title}</h1>
-                <DropBox {...props} />
+                <div className="animate-rise">
+                    <DropBox {...props} />
+                </div>
                 <ol className="mt-6 grid grid-cols-3 gap-2">
                     {steps.map(([title, hint], i) => (
-                        <li key={title} className="rounded-sm border border-line-2 bg-card p-2.5 lg:px-3.5">
+                        <li key={title} style={stagger(i + 2)} className="animate-rise rounded-sm border border-line-2 bg-card p-2.5 lg:px-3.5">
                             <span className="label text-[0.625rem] text-acc-tx">0{i + 1}</span>
                             <p className="text-xs font-medium lg:text-[0.8125rem]">{title}</p>
                             <p className="hidden text-[0.6875rem] text-tx-3 sm:block">{hint}</p>

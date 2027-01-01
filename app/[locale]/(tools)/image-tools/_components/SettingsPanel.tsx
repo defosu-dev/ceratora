@@ -19,7 +19,7 @@ import { BackgroundRemover } from "@/lib/backgroundRemover";
 import { format } from "@/lib/i18n";
 import { imageMessages } from "@/lib/i18n/image";
 import { shellMessages } from "@/lib/i18n/shell";
-import { CropUtils } from "@/lib/image/geometry";
+import { CropUtils, getFittingSide } from "@/lib/image/geometry";
 import { getUniqueName } from "@/lib/image/names";
 import { RECIPES, type RecipeId } from "@/lib/image/settings";
 import {
@@ -68,6 +68,7 @@ import {
     Palette,
     Redo2,
     RotateCcw,
+    Scaling,
     Share2,
     Slash,
     SlidersHorizontal,
@@ -186,7 +187,8 @@ function OutputSection() {
     const entries = useImageStore((state) => state.entries);
     const estimates = useImageStore((state) => state.estimates);
     const { images } = getTotals(entries.filter(isIncluded), settings, estimates);
-    const missed = images.filter((image) => image?.missedTarget).length;
+    const tooBig = images.filter((image) => image?.missedTarget).map((image) => image!);
+    const missed = tooBig.length;
     const { maxKB } = settings;
     const limits = [35, 100, 200];
     return (
@@ -265,7 +267,20 @@ function OutputSection() {
                         )}
                     </div>
                     {missed > 0 ? (
-                        <Note tone="acc" className="mt-2">{format(t.missed, { n: missed })}</Note>
+                        <Note tone="acc" className="mt-2">
+                            {format(t.missed, { n: missed })}
+                            <HudButton
+                                size="sm"
+                                icon={Scaling}
+                                className="mt-2 w-full"
+                                onClick={() => {
+                                    const side = Math.min(...tooBig.map((image) => getFittingSide(image, settings.maxKB! * 1024)));
+                                    setOutput({ maxWidth: side, maxHeight: side });
+                                }}
+                            >
+                                {t.reduceToFit}
+                            </HudButton>
+                        </Note>
                     ) : (
                         <p className="mt-2 text-xs text-tx-3">{t.dots}</p>
                     )}

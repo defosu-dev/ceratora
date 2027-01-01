@@ -3,6 +3,7 @@
 import { useAppProvider } from "@/app/[locale]/_components/AppProvider";
 import { useText } from "@/app/[locale]/_components/useText";
 import { Choice, HudButton, IconButton, KeyValue, Label, Note, stagger, Tag, Toggle } from "@/components/hud";
+import { CountBytes } from "@/components/hud/count";
 import { downloadBlob, formatBytes, formatChange, getChange } from "@/lib/files";
 import { format, plural } from "@/lib/i18n";
 import { imageMessages } from "@/lib/i18n/image";
@@ -52,12 +53,12 @@ export function ProcessingPanel({ run }: { run: BatchRun }) {
                 {nodes.map((node, i) => (
                     <li key={node} className="relative flex flex-col items-center gap-2 text-center">
                         {i > 0 && (
-                            <i className={cn("absolute top-[2.0625rem] right-[calc(50%+0.6rem)] left-[calc(-50%+0.6rem)] h-0.5", i <= step ? "bg-acc" : "bg-line-2")} />
+                            <i className={cn("absolute top-[2.0625rem] right-[calc(50%+0.6rem)] left-[calc(-50%+0.6rem)] h-0.5 transition-colors duration-300", i <= step ? "bg-acc" : "bg-line-2")} />
                         )}
                         <span className={cn("label text-[0.625rem]", i <= step ? "text-acc-tx" : "text-tx-3")}>0{i + 1}</span>
                         <span
                             className={cn(
-                                "flex size-4.5 items-center justify-center rounded-full border-2",
+                                "flex size-4.5 items-center justify-center rounded-full border-2 transition-colors duration-300",
                                 i < step ? "border-acc bg-acc" : i === step ? "border-acc" : "border-line-3",
                             )}
                         >
@@ -121,7 +122,7 @@ export function ResultsPanel() {
             {saved > 0 && (
                 <div className="hidden lg:block">
                     <p className="label text-tx-3">{t.saved}</p>
-                    <p className="mt-1 font-mono text-3xl font-medium text-ok">{formatBytes(saved)}</p>
+                    <p className="mt-1 font-mono text-3xl font-medium text-ok"><CountBytes value={saved} /></p>
                 </div>
             )}
             <div className="hidden lg:block">

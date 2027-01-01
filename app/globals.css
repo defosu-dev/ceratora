@@ -51,6 +51,9 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --breakpoint-xs: 26rem;
 
+  --animate-page: fade 260ms var(--ease-out) backwards;
+  --animate-drop: drop 240ms var(--ease-out) backwards;
+  --animate-pop: pop 260ms var(--ease-out) backwards;
   --animate-rise: rise 480ms var(--ease-out) both;
   --animate-fade: fade 200ms var(--ease-out) both;
   --animate-push: push 300ms var(--ease-out) both;
@@ -66,6 +69,12 @@
   }
   @keyframes fade {
     from { opacity: 0; }
+  }
+  @keyframes drop {
+    from { opacity: 0; transform: translateY(-1rem); }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.6); }
   }
   @keyframes push {
     from { opacity: 0; transform: translateX(28px); }
@@ -242,6 +251,148 @@
 
 @utility no-scrollbar {
   scrollbar-width: none;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* The new theme opens from the corner with the switch. */
+[data-transition="theme"]::view-transition-old(root) {
+  animation: none;
+}
+[data-transition="theme"]::view-transition-new(root) {
+  animation: theme 520ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+[data-transition="theme"] * {
+  view-transition-name: none !important;
+}
+@keyframes theme {
+  from { clip-path: circle(0 at calc(100% - 4rem) 1.75rem); }
+  to { clip-path: circle(150vmax at calc(100% - 4rem) 1.75rem); }
+}
+/* Answers open smoothly where the browser can do it. */
+@supports (interpolate-size: allow-keywords) {
+  details {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    opacity: 0;
+    transition:
+      block-size 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 280ms,
+      content-visibility 280ms allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
+/*
+ * The demos on the home page. They rest on a frame that explains the tool,
+ * run twice when they come into view, and go on while the pointer is over them.
+ */
+@property --split {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 50;
+}
+
+@keyframes sweep {
+  0%, 100% { --split: var(--rest, 50); }
+  25%, 35% { --split: var(--low, 4); }
+  65%, 80% { --split: var(--high, 96); }
+}
+@keyframes roll {
+  0%, 14% { transform: translateY(0); }
+  18%, 31% { transform: translateY(-16.666%); }
+  35%, 47% { transform: translateY(-33.333%); }
+  51%, 64% { transform: translateY(-50%); }
+  68%, 81% { transform: translateY(-66.666%); }
+  85%, 100% { transform: translateY(-83.333%); }
+}
+@keyframes crop {
+  0%, 100% { inset: var(--wide); }
+  8%, 30% { inset: var(--wide); }
+  38%, 62% { inset: var(--square); }
+  70%, 92% { inset: var(--tall); }
+}
+@keyframes crop-wide { 0%, 32% { opacity: 1; } 36%, 94% { opacity: 0; } 98% { opacity: 1; } }
+@keyframes crop-square { 0%, 34% { opacity: 0; } 38%, 62% { opacity: 1; } 66%, 100% { opacity: 0; } }
+@keyframes crop-tall { 0%, 66% { opacity: 0; } 70%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes corners {
+  0%, 15%, 100% { border-radius: 1.75rem; }
+  35%, 50% { border-radius: 50%; }
+  70%, 82% { border-radius: 0; }
+}
+@keyframes type {
+  0%, 10% { clip-path: inset(0 100% 0 0); }
+  38%, 100% { clip-path: inset(0 0 0 0); }
+}
+@keyframes stroke {
+  0%, 8% { stroke-dashoffset: 1; }
+  40%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes shrink {
+  from { transform: scaleX(1); }
+}
+@keyframes packet {
+  0% { --split: 0; opacity: 0; }
+  6% { opacity: 1; }
+  30%, 42% { --split: 50; }
+  70%, 88% { --split: 100; opacity: 1; }
+  100% { --split: 100; opacity: 0; }
+}
+@keyframes grow {
+  from { transform: scaleX(0); }
+}
+@keyframes swatch {
+  from { transform: scaleY(0); }
+}
+@keyframes ember {
+  from { opacity: 0; transform: translate(0, 0) scale(1); }
+  15% { opacity: 0.9; }
+  to { opacity: 0; transform: translate(var(--drift, 1rem), -14rem) scale(0.4); }
+}
+
+.demo {
+  animation-iteration-count: 2;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  animation-fill-mode: both;
+}
+.group:hover .demo {
+  animation-iteration-count: infinite;
+}
+[data-live="false"] .demo {
+  animation-name: none !important;
+}
+
+/* Blocks rise as they scroll in. Without support they are just there. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry min(100%, 18rem);
+    }
+    .parallax {
+      animation: parallax linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(2.5rem); }
+}
+@keyframes parallax {
+  from { transform: scale(1.12) translateY(-4%); }
+  to { transform: scale(1.12) translateY(4%); }
 }
 
 @media (prefers-reduced-motion: reduce) {

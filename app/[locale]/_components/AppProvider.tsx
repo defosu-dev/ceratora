@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { DEFAULT_LOCALE, type Locale, LOCALES } from "@/lib/i18n";
+import { withTransition } from "@/lib/motion";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { PwaProvider } from "./PwaProvider";
@@ -124,7 +125,7 @@ export const AppProvider = ({
     };
 
     const toggleTheme = () => {
-        storeTheme(theme === "light" ? "dark" : "light");
+        withTransition("theme", () => storeTheme(theme === "light" ? "dark" : "light"));
     };
 
     return (

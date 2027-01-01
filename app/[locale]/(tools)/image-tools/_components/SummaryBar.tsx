@@ -3,6 +3,7 @@
 import { useAppProvider } from "@/app/[locale]/_components/AppProvider";
 import { useText } from "@/app/[locale]/_components/useText";
 import { HudButton, Tag } from "@/components/hud";
+import { CountBytes } from "@/components/hud/count";
 import { formatBytes, formatChange, getChange } from "@/lib/files";
 import { format, plural } from "@/lib/i18n";
 import { imageMessages } from "@/lib/i18n/image";
@@ -16,7 +17,7 @@ import {
 } from "@/lib/image/store";
 import { cn } from "@/lib/utils";
 import { Check, Download, Plus, RotateCcw, X, Zap } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { getResultTotals } from "./BatchViews";
 import { getTotals } from "./totals";
 import { openTool } from "./uiState";
@@ -30,7 +31,7 @@ function Bars({ tones }: { tones: ("ok" | "mute" | "acc" | "off")[] }) {
     return (
         <div aria-hidden className="mt-2 hidden gap-1 lg:flex">
             {shown.map((tone, i) => (
-                <i key={i} className={cn("h-1 flex-1 rounded-full", color[tone])} />
+                <i key={i} className={cn("h-1 flex-1 rounded-full transition-colors duration-500", color[tone])} />
             ))}
         </div>
     );
@@ -53,11 +54,11 @@ export function SummaryBar({ onProcess, mobile }: { onProcess: () => void; mobil
     const included = entries.filter(isIncluded);
 
     let title = t.youGet;
-    let value = "–";
+    let value: ReactNode = "–";
     let hint = "";
     let change: number | null = null;
     let tones: ("ok" | "mute" | "acc" | "off")[] = ["off", "off", "off", "off"];
-    let buttons: React.ReactNode;
+    let buttons: ReactNode;
 
     if (phase === "processing" && run) {
         title = t.progress;
@@ -70,7 +71,7 @@ export function SummaryBar({ onProcess, mobile }: { onProcess: () => void; mobil
     } else if (phase === "results") {
         const totals = getResultTotals(results);
         title = t.yourFiles;
-        value = formatBytes(totals.after);
+        value = <CountBytes value={totals.after} />;
         change = totals.change;
         hint = format(t.fromTotal, { size: formatBytes(totals.before), files: plural(locale, results.length, t.fileCount) });
         tones = results.map((result) => (getChange(result.originalSize, result.blob.size) <= -20 ? "ok" : "mute"));
@@ -111,7 +112,7 @@ export function SummaryBar({ onProcess, mobile }: { onProcess: () => void; mobil
     } else {
         if (included.length > 0) {
             const totals = getTotals(included, settings, estimates);
-            value = totals.files.length === 0 ? "–" : totals.after === null ? t.calculating : formatBytes(totals.after);
+            value = totals.files.length === 0 ? "–" : totals.after === null ? t.calculating : <CountBytes value={totals.after} />;
             change = totals.after === null ? null : getChange(totals.before, totals.after);
             hint = format(t.fromTotal, { size: formatBytes(totals.before), files: plural(locale, totals.files.length, t.fileCount) });
             tones = totals.images.map((image, i) =>
