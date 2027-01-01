@@ -2,7 +2,7 @@
 
 import { useAppProvider } from "@/app/[locale]/_components/AppProvider";
 import { useText } from "@/app/[locale]/_components/useText";
-import { Brackets, HudButton, Kbd, Tag } from "@/components/hud";
+import { Brackets, HudButton, Kbd, Segmented, Tag } from "@/components/hud";
 import { downloadBlob, formatBytes, formatChange, getChange } from "@/lib/files";
 import { format } from "@/lib/i18n";
 import { imageMessages } from "@/lib/i18n/image";
@@ -13,6 +13,7 @@ import {
     editImages,
     type Entry,
     getCurrentEstimate,
+    getJobKey,
     getRenderOptions,
     hasFailed,
     retryEstimate,
@@ -45,7 +46,7 @@ import { useZoomViewport } from "../_hooks/useZoomViewport";
 import { CropEditor } from "./CropEditor";
 import { DrawView } from "./DrawView";
 import { ToolPalette } from "./ToolPalette";
-import { openTool, uiStore, useUi } from "./uiState";
+import { type CompareView, openTool, uiStore, useUi } from "./uiState";
 
 
 export function getFormatName(file: File) {
@@ -105,18 +106,38 @@ function useBlobUrl(blob: Blob | undefined) {
     return url;
 }
 
-/** Original on the left, result on the right of a line that can be dragged. */
-function CompareView({
-    before,
-    after,
-    beforeLabel,
-    afterLabel,
-}: {
+const COMPARE_LABEL = "label absolute top-3 truncate rounded-sm border bg-black/75 px-2 py-1 text-[0.625rem]";
+
+interface CompareProps {
     before: ReactNode;
     after: ReactNode;
     beforeLabel: string;
     afterLabel: string;
-}) {
+}
+
+/** The original and the result, one at a time or both. */
+function CompareImages({ view, ...images }: CompareProps & { view: CompareView }) {
+    if (view === "line") return <CompareLine {...images} />;
+    const isBefore = view === "before";
+    return (
+        <>
+            {/* Both stay drawn, so switching takes no time. */}
+            {images.after}
+            <div className={cn("checker absolute inset-0", !isBefore && "invisible")}>{images.before}</div>
+            <span className={cn(COMPARE_LABEL, "left-3 max-w-[90%] max-sm:hidden", isBefore ? "border-white/20 text-white" : "border-acc text-[#ff7a3d]")}>
+                {isBefore ? images.beforeLabel : images.afterLabel}
+            </span>
+        </>
+    );
+}
+
+/** Original on the left, result on the right of a line that can be dragged. */
+function CompareLine({
+    before,
+    after,
+    beforeLabel,
+    afterLabel,
+}: CompareProps) {
     const t = useText(imageMessages);
     const ref = useRef<HTMLDivElement>(null);
     const [position, setPosition] = useState(50);
@@ -157,10 +178,10 @@ function CompareView({
             <div className="absolute inset-0" style={{ clipPath: `inset(0 0 0 ${position}%)` }}>
                 {after}
             </div>
-            <span className="label absolute top-3 left-3 max-w-[45%] truncate rounded-sm border border-white/20 bg-black/75 px-2 py-1 text-[0.625rem] text-white">
+            <span className={cn(COMPARE_LABEL, "left-3 max-w-[45%] border-white/20 text-white")}>
                 {beforeLabel}
             </span>
-            <span className="label absolute top-3 right-3 max-w-[45%] truncate rounded-sm border border-acc bg-black/75 px-2 py-1 text-[0.625rem] text-[#ff7a3d]">
+            <span className={cn(COMPARE_LABEL, "right-3 max-w-[45%] border-acc text-[#ff7a3d]")}>
                 {afterLabel}
             </span>
             <div
@@ -244,7 +265,7 @@ export function Stage() {
     const phase = useImageStore((state) => state.phase);
     const run = useImageStore((state) => state.run);
     const names = useOutputNames();
-    const { paintTool, cropScope, peeking, renamingId } = useUi((state) => state);
+    const { paintTool, cropScope, peeking, renamingId, compareView } = useUi((state) => state);
 
     const running = phase === "processing" && run !== null;
     const entry: Entry | null = running ? (entries.find((e) => e.id === run.current) ?? active) : active;
@@ -301,6 +322,15 @@ export function Stage() {
     const failed = entry !== null && hasFailed(entry, settings, estimates);
     const afterUrl = useBlobUrl(tool === "compare" ? estimate?.blob : undefined);
 
+    // A change can't be seen on the original, so the result comes back.
+    const jobKey = entry && `${entry.id} ${getJobKey(entry, settings)}`;
+    const lastJob = useRef(jobKey);
+    useEffect(() => {
+        const isSameImage = lastJob.current?.split(" ")[0] === jobKey?.split(" ")[0];
+        if (isSameImage && lastJob.current !== jobKey && uiStore.get().compareView === "before") uiStore.set({ compareView: "after" });
+        lastJob.current = jobKey;
+    }, [jobKey]);
+
     if (!entry || !options) return null;
 
     const output = getOutputSize(entry, options);
@@ -354,6 +384,9 @@ export function Stage() {
                       ? { tone: "ok", text: t.bgRemoved }
                       : { tone: "mute", text: format(t.previewing, { i: index + 1, n: entries.length }) };
 
+    /** The original and the result can be switched here. */
+    const canCompare = !running && !isRenaming && isReady && entry.selected && (tool === "preview" || tool === "compare");
+
     const formatLabel = FORMAT_LABELS[settings.format];
     const qualityLabel =
         estimate?.adjusted === "kept"
@@ -365,6 +398,17 @@ export function Stage() {
               : "";
     const change = estimate ? getChange(entry.file.size, estimate.blob.size) : 0;
 
+    const holdHint = (
+        <Hint
+            icon={Columns2}
+            keys={[shell.space]}
+            onPointerDown={() => uiStore.set({ peeking: true })}
+            onPointerUp={() => uiStore.set({ peeking: false })}
+            onPointerLeave={() => uiStore.set({ peeking: false })}
+        >
+            {t.hintHold}
+        </Hint>
+    );
     const downloadButton = result && (
         <HudButton size="sm" icon={Download} onClick={() => downloadBlob(result.blob, result.name)}>
             {t.download}
@@ -381,7 +425,7 @@ export function Stage() {
             />
             <div
                 ref={headRef}
-                className="pointer-events-none absolute inset-x-0 top-0 z-10 flex px-1.5 pt-1.5 lg:px-23.5 lg:pt-3.5"
+                className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-2 px-1.5 pt-1.5 lg:px-23.5 lg:pt-3.5"
             >
                 <div className={cn(plate, "flex min-w-0 items-center gap-3.5")}>
                     {result && (
@@ -392,8 +436,24 @@ export function Stage() {
                     <h2 className="min-w-0 truncate font-mono text-sm font-medium">
                         {result ? result.name : isRenaming || (phase === "edit" && entry.customName) ? name : entry.file.name}
                     </h2>
-                    <Tag tone={tag.tone}>{tag.text}</Tag>
+                    <Tag tone={tag.tone} className={cn(canCompare && "hidden sm:inline-flex")}>{tag.text}</Tag>
                 </div>
+                {canCompare && (
+                    <Segmented<CompareView>
+                        label={t.compareView}
+                        value={peeking ? "before" : tool === "preview" ? "after" : compareView}
+                        onChange={(next) => {
+                            if (!result) openTool("compare");
+                            uiStore.set({ compareView: next });
+                        }}
+                        options={[
+                            { value: "before", label: t.before },
+                            { value: "after", label: t.after },
+                            { value: "line", label: t.lineView, icon: Columns2 },
+                        ]}
+                        className="pointer-events-auto grid shrink-0 auto-cols-fr grid-flow-col bg-card shadow-float [&_button]:h-9 [&_button]:px-2.5 lg:[&_button]:h-8 lg:[&_button]:px-3.5 max-lg:[&_svg]:hidden"
+                    />
+                )}
             </div>
             <div
                 ref={freeRef}
@@ -441,7 +501,8 @@ export function Stage() {
                                 {shown && tool === "draw" && !running ? (
                                     <DrawView image={shown} entry={entry} />
                                 ) : shown && before && tool === "compare" ? (
-                                    <CompareView
+                                    <CompareImages
+                                        view={peeking ? "before" : compareView}
                                         before={<Pixels image={before} alt={t.original} />}
                                         beforeLabel={`${t.original} · ${formatBytes(entry.file.size)}`}
                                         after={
@@ -581,9 +642,13 @@ export function Stage() {
                         </span>
                     ) : tool === "compare" ? (
                         <span className="hidden items-center gap-2 lg:flex">
-                            <Hint icon={ArrowLeftRight} keys={["←", "→"]}>
-                                {t.hintDrag}
-                            </Hint>
+                            {compareView === "line" ? (
+                                <Hint icon={ArrowLeftRight} keys={["←", "→"]}>
+                                    {t.hintDrag}
+                                </Hint>
+                            ) : (
+                                holdHint
+                            )}
                             {downloadButton}
                         </span>
                     ) : tool === "draw" ? (
@@ -602,15 +667,7 @@ export function Stage() {
                         </Hint>
                     ) : (
                         <span className="hidden lg:block">
-                            <Hint
-                                icon={Columns2}
-                                keys={[shell.space]}
-                                onPointerDown={() => uiStore.set({ peeking: true })}
-                                onPointerUp={() => uiStore.set({ peeking: false })}
-                                onPointerLeave={() => uiStore.set({ peeking: false })}
-                            >
-                                {t.hintHold}
-                            </Hint>
+                            {holdHint}
                         </span>
                     )}
                 </div>

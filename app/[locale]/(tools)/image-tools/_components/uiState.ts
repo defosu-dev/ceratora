@@ -27,6 +27,9 @@ const GOAL_SECTIONS: Record<Goal, SectionId> = {
 };
 export const isGoal = (value: string): value is Goal => value in GOAL_SECTIONS;
 
+/** How the original and the result are compared: one at a time, or both with a line. */
+export type CompareView = "before" | "after" | "line";
+
 /** What is open or picked in the workspace; not part of the batch itself. */
 interface UiState {
     section: SectionId | null;
@@ -49,6 +52,7 @@ interface UiState {
     sheetOpen: boolean;
     /** A finished image is open next to its original; the results stay. */
     reviewing: boolean;
+    compareView: CompareView;
 }
 
 export const uiStore = createStore<UiState>({
@@ -66,6 +70,7 @@ export const uiStore = createStore<UiState>({
     peeking: false,
     sheetOpen: false,
     reviewing: false,
+    compareView: "line",
 });
 
 export const useUi = <R>(select: (state: UiState) => R) =>
@@ -114,6 +119,7 @@ export function selectText(stroke: PaintStroke) {
 export function openTool(tool: Tool, paintTool?: PaintTool) {
     if (imageStore.get().entries.length === 0) return;
     setTool(tool);
+    if (tool === "compare") uiStore.set({ compareView: "line" });
     if (tool === "crop") uiStore.set({ section: "size", sheetOpen: false });
     if (tool === "draw") {
         uiStore.set({ section: "drawing", sheetOpen: false, ...(paintTool && { paintTool, textId: null }) });

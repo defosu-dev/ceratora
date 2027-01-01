@@ -40,6 +40,14 @@ const isEditing = (target: EventTarget | null) =>
     target instanceof Element &&
     target.closest("input, textarea, select, [contenteditable], [role=menu], [role=listbox]") !== null;
 
+/** Shows the original while Space is held. */
+function peek(e: KeyboardEvent) {
+    // On a button, Space has to press it.
+    if (e.target instanceof Element && e.target.closest("button, a, [role=slider]")) return;
+    e.preventDefault();
+    uiStore.set({ peeking: true });
+}
+
 /** Shortcuts match the physical key, so they work in any keyboard layout. */
 function useShortcuts() {
     useEffect(() => {
@@ -50,7 +58,11 @@ function useShortcuts() {
                 if (e.key === "Escape") cancelBatch();
                 return;
             }
-            if (phase === "results" && e.key === "Escape") uiStore.set({ reviewing: false });
+            if (phase === "results" && uiStore.get().reviewing) {
+                if (e.key === "Escape") uiStore.set({ reviewing: false });
+                if (e.code === "Space") peek(e);
+                return;
+            }
             if (phase !== "edit" || entries.length === 0) return;
 
             if (e.ctrlKey || e.metaKey) {
@@ -97,10 +109,7 @@ function useShortcuts() {
                     });
                     return;
                 case "Space":
-                    // On a button, Space has to press it.
-                    if (e.target instanceof Element && e.target.closest("button, a, [role=slider]")) return;
-                    e.preventDefault();
-                    uiStore.set({ peeking: true });
+                    peek(e);
             }
         };
         const stopPeeking = () => {

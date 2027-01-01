@@ -398,6 +398,8 @@ export const imageMessages = defineMessages({
     asFiles: ["Файли", "Files", "Файлы"],
     keepFolders: ["Зберегти папки", "Keep folder structure", "Сохранить папки"],
     backToEditing: ["Повернутися до змін", "Back to editing", "Вернуться к правкам"],
+    compareView: ["Що показати", "What to show", "Что показать"],
+    lineView: ["Поруч", "Split", "Рядом"],
     backToList: ["До списку", "Back to list", "К списку"],
     newBatch: ["Нова партія", "New batch", "Новая партия"],
     yourFiles: ["Ваші файли", "Your files", "Ваши файлы"],
