@@ -3,6 +3,7 @@
 import UPNG from "upng-js";
 import { toAvif } from "./avif";
 import { squeezePng } from "./squeeze";
+import { toWebp } from "./webp";
 import type { EncodedImage, EncodeOptions, ImageFormat } from "./types";
 
 const MIN_QUALITY = 10;
@@ -26,6 +27,7 @@ async function toBlob(
     quality?: number,
 ): Promise<Blob> {
     if (format === "avif") return toAvif(getPixels(canvas), Math.round((quality ?? 1) * 100));
+    if (format === "webp") return toWebp(canvas, quality ?? 1);
     const type = `image/${format}`;
     const blob = await canvas.convertToBlob({ type, quality });
     // A browser that can't write a format silently returns PNG instead.
@@ -111,17 +113,22 @@ export async function searchQuality<T extends { blob: { size: number } }>(
     return { best, fits: best.blob.size <= maxBytes };
 }
 
+/** Packing tighter can't save a PNG this many times over the limit. */
+const HOPELESS = 3;
+
 async function fitPng(canvas: OffscreenCanvas, maxBytes: number, squeeze: boolean) {
-    const lossless = await encodeAt(canvas, "png", 100, squeeze);
-    let best = lossless;
+    const pack = async (blob: Blob) => (squeeze && blob.size <= maxBytes * HOPELESS ? squeezePng(blob) : blob);
+    const lossless = await toBlob(canvas, "png");
+    let best: Encoded = { blob: await pack(lossless), quality: 100 };
     for (const colors of PALETTES) {
         if (best.blob.size <= maxBytes) break;
-        const palette = toPalettePng(canvas, colors);
-        const blob = squeeze ? await squeezePng(palette) : palette;
+        const blob = await pack(toPalettePng(canvas, colors));
         if (blob.size < best.blob.size) {
             best = { blob, quality: Math.round((colors / 256) * 99) };
         }
     }
+    // Too big anyway, but still worth packing.
+    if (squeeze && best.blob.size > maxBytes) return { ...best, blob: await squeezePng(best.blob) };
     return best;
 }
 

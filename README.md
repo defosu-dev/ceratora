@@ -49,3 +49,12 @@ On Vercel the production address is used when the variable is not set.
 | `lib/i18n` | All texts in three languages |
 | `public/sw.js` | Offline support |
 | `tests` | Unit tests |
+
+## Image codecs
+
+Loaded only when they are needed, as WebAssembly:
+
+- [libheif-js](https://github.com/catdad-experiments/libheif-js) (LGPL-3.0, unmodified) opens HEIC where the browser can't.
+- [@jsquash/avif](https://github.com/jamsinclair/jSquash) (Apache-2.0) saves AVIF.
+- @jsquash/webp (Apache-2.0) saves WebP in Safari.
+- @jsquash/oxipng (Apache-2.0) packs PNG tighter.

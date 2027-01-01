@@ -1,5 +1,6 @@
 "use client";
 
+import { toWebp } from "@/lib/image/webp";
 import { useAppProvider } from "@/app/[locale]/_components/AppProvider";
 import { ColorPicker } from "@/app/[locale]/_components/ColorPicker";
 import { useCopy } from "@/app/[locale]/_components/useCopy";
@@ -161,6 +162,7 @@ export function SvgTool() {
                   const artwork = { svg: output };
                   if (isIco) return drawIco(artwork, [longest], drawOptions);
                   const canvas = await drawArtwork(artwork, drawOptions);
+                  if (settings.format === "webp") return toWebp(canvas, 0.92);
                   return canvas.convertToBlob({ type: MIME[settings.format as "png"], quality: 0.92 });
               }
             : null,

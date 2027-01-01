@@ -213,7 +213,9 @@ function RecipeTiles({ disabled, compact }: { disabled?: boolean; compact?: bool
         <div
             role="radiogroup"
             aria-label={t.recipe}
-            className={cn("grid gap-2", compact ? "auto-cols-[calc(25%-6px)] grid-flow-col overflow-x-auto [scrollbar-width:none]" : "grid-cols-2")}
+            className={cn("grid gap-2", compact ? "grid-flow-col overflow-x-auto [scrollbar-width:none]" : "grid-cols-2",
+                // A cut-off tile shows that there are more.
+                compact && (saved.length > 0 ? "auto-cols-[calc(25%-1rem)]" : "auto-cols-[calc(25%-6px)]"))}
         >
             {tiles.map(({ id, icon: Icon, name, hint }) => {
                 const active = id === recipe && !disabled;
